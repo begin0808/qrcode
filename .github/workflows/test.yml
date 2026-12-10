@@ -1,0 +1,40 @@
+# Runs on every push to main and every pull request:
+# 1. the committed build output must match the sources (npm run build changes nothing)
+# 2. the browser tests in tests/ must pass (headless Chrome, fake camera)
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build output is committed
+        run: |
+          npm run build
+          if ! git diff --exit-code; then
+            echo "::error::Generated files are out of date: run 'npm run build' locally and commit the result."
+            exit 1
+          fi
+
+      - name: Browser tests
+        run: npm test
+        env:
+          CHROME_PATH: /usr/bin/google-chrome

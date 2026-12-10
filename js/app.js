@@ -1,6 +1,7 @@
 // Global Application State
 const AppState = {
     currentTab: 'scanner', // Default to Scanner as requested by user
+    qrContent: '', // content of the QR code currently shown in the generator (for the scan check)
     currentType: 'url',
     qrInstance: null,
     imgQRInstance: null,
@@ -326,7 +327,172 @@ function updateQR() {
         }
     };
 
-    AppState.qrInstance.update(options);
+    try {
+        AppState.qrInstance.update(options);
+    } catch (e) {
+        // qrcode-generator throws when the content does not fit in any QR version
+        console.warn('QR update failed:', e);
+        clearTimeout(scanCheck.timer);
+        scanCheck.token++;
+        setScanCheckStatus('fail', /overflow/i.test(String(e))
+            ? '內容太長，超過 QR Code 的容量。請縮短內容、改用短網址，或把容錯等級調低。'
+            : '無法產生 QR Code，請檢查輸入內容。');
+        return;
+    }
+    AppState.qrContent = content;
+    scheduleScanCheck();
+}
+
+// ===== Scan check: decode every generated QR code so unreadable styles are caught before printing =====
+const SCAN_CHECK_DELAY_MS = 450;
+const SCAN_CHECK_SIZE = 400;
+// "Symbol contrast" (background minus darkest-module luminance), as in barcode print grading.
+// Below ~40 % phones start to struggle in dim restaurants or on glossy print.
+const SCAN_CHECK_MIN_CONTRAST = 0.4;
+const scanCheck = { timer: null, token: 0, state: 'idle' };
+
+const SCAN_CHECK_STYLES = {
+    idle: { icon: '', cls: 'dark:text-slate-400 text-slate-500' },
+    ok: { icon: '✓', cls: 'text-emerald-700 dark:text-emerald-400' },
+    caution: { icon: '⚠', cls: 'text-amber-700 dark:text-amber-400' },
+    fail: { icon: '✕', cls: 'text-rose-700 dark:text-rose-400 font-semibold' }
+};
+const SCAN_CHECK_DEFAULT_TEXT = {
+    idle: '隨時使用手機相機對準此處進行即時測試',
+    ok: '已通過掃描檢查，也可以用手機相機對準此處實測'
+};
+
+function setScanCheckStatus(state, message) {
+    const box = document.getElementById('scan-check-status');
+    if (!box) return;
+    const text = document.getElementById('scan-check-text');
+    const icon = document.getElementById('scan-check-icon');
+    const svg = box.querySelector('svg');
+    const wrapper = document.getElementById('qr-preview-wrapper');
+
+    if (state === 'checking') {
+        // Keep the previous result on screen (dimmed) so typing does not make it flicker
+        box.classList.add('opacity-60');
+        box.dataset.state = 'checking';
+        if (scanCheck.state === 'idle') text.textContent = '掃描檢查中…';
+        return;
+    }
+    scanCheck.state = state;
+    box.classList.remove('opacity-60');
+    Object.values(SCAN_CHECK_STYLES).forEach(st => box.classList.remove(...st.cls.split(' ')));
+    box.classList.add(...SCAN_CHECK_STYLES[state].cls.split(' '));
+    box.dataset.state = state;
+    icon.textContent = SCAN_CHECK_STYLES[state].icon;
+    icon.classList.toggle('hidden', !SCAN_CHECK_STYLES[state].icon);
+    if (svg) svg.classList.toggle('hidden', !!SCAN_CHECK_STYLES[state].icon);
+    text.textContent = message || SCAN_CHECK_DEFAULT_TEXT[state] || '';
+    if (wrapper) {
+        wrapper.classList.toggle('ring-4', state === 'fail');
+        wrapper.classList.toggle('ring-rose-500', state === 'fail');
+    }
+}
+
+function scheduleScanCheck() {
+    clearTimeout(scanCheck.timer);
+    const token = ++scanCheck.token;
+    setScanCheckStatus('checking');
+    scanCheck.timer = setTimeout(() => runScanCheck(token), SCAN_CHECK_DELAY_MS);
+}
+
+async function runScanCheck(token) {
+    const options = AppState.qrInstance && AppState.qrInstance._options;
+    const expected = AppState.qrContent;
+    if (!options || !expected) return setScanCheckStatus('idle');
+
+    let detector = null;
+    try {
+        detector = await getBarcodeDetector();
+    } catch (e) {
+        console.warn('Scan check: no detector', e);
+    }
+    if (token !== scanCheck.token) return;
+    if (!detector) return setScanCheckStatus('idle'); // cannot check on this browser
+
+    let decoded = null;
+    try {
+        const blob = await new QRCodeStyling({
+            ...options,
+            type: 'canvas',
+            width: SCAN_CHECK_SIZE,
+            height: SCAN_CHECK_SIZE
+        }).getRawData('png');
+        const bitmap = await createImageBitmap(blob);
+        const codes = await detector.detect(bitmap);
+        if (bitmap.close) bitmap.close();
+        decoded = codes && codes.length ? codes[0].rawValue : null;
+    } catch (e) {
+        console.warn('Scan check failed to run:', e);
+        if (token === scanCheck.token) setScanCheckStatus('idle');
+        return;
+    }
+    if (token !== scanCheck.token) return;
+
+    const colours = assessQrColours(options);
+    if (decoded !== expected) {
+        setScanCheckStatus('fail', '這個樣式掃不出來，印出前請調整：' + scanFixTips(options, colours) + '。');
+    } else if (colours.inverted) {
+        setScanCheckStatus('caution', '可以掃描，但淺色點陣配深色背景時，部分手機相機與掃描 App 讀不到，建議改成深色點陣、淺色背景。');
+    } else if (colours.contrast !== null && colours.contrast < SCAN_CHECK_MIN_CONTRAST) {
+        setScanCheckStatus('caution', '可以掃描，但點陣顏色偏淡，光線不足或印在亮面紙上時可能不好掃，建議改用較深的顏色。');
+    } else {
+        setScanCheckStatus('ok');
+    }
+}
+
+// Relative luminance (0–1) of a #rgb / #rrggbb colour, or null if it is not one
+function colourLuminance(colour) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(colour || '').trim());
+    if (!m) return null;
+    let hex = m[1];
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    const [r, g, b] = [0, 2, 4].map(i => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// Worst-case contrast between the background and every colour used for modules
+function assessQrColours(options) {
+    const bg = colourLuminance(options.backgroundOptions && options.backgroundOptions.color);
+    const dots = options.dotsOptions || {};
+    const fgColours = dots.gradient && dots.gradient.colorStops
+        ? dots.gradient.colorStops.map(s => s.color)
+        : [dots.color];
+    if (options.cornersSquareOptions) fgColours.push(options.cornersSquareOptions.color);
+    if (options.cornersDotOptions) fgColours.push(options.cornersDotOptions.color);
+    const fg = fgColours.map(colourLuminance).filter(l => l !== null);
+    if (bg === null || !fg.length) return { contrast: null, inverted: false };
+    const inverted = fg.some(l => l > bg);
+    const contrast = inverted
+        ? Math.min(...fg.map(l => l - bg))
+        : Math.min(...fg.map(l => bg - l));
+    return { contrast, inverted };
+}
+
+function scanFixTips(options, colours) {
+    const tips = [];
+    const lowContrast = colours.contrast !== null && colours.contrast < SCAN_CHECK_MIN_CONTRAST;
+    if (colours.inverted) tips.push('改成深色點陣、淺色背景');
+    else if (lowContrast) tips.push('改用較深的點陣顏色');
+    if (options.dotsOptions && options.dotsOptions.gradient && !lowContrast) tips.push('漸層改用兩個都夠深的顏色');
+    if (options.image) {
+        const level = options.qrOptions && options.qrOptions.errorCorrectionLevel;
+        if (level !== 'H') tips.push('容錯等級調高到 H');
+        tips.push('縮小 Logo');
+    }
+    if (!tips.length) tips.push('換一種點樣式或調高容錯等級');
+    return tips.join('、');
+}
+
+function confirmScanCheckBeforeExport() {
+    if (scanCheck.state !== 'fail') return true;
+    return confirm('目前的樣式沒有通過掃描檢查，印出後很可能掃不出來。仍要繼續嗎？');
 }
 
 function setStyleOption(key, val) {
@@ -420,6 +586,9 @@ function applyPreset(preset) {
     customCorners.checked = false;
     document.getElementById('custom-corner-box').classList.add('hidden');
     bg.value = '#ffffff';
+    // Gradient presets draw their corner frames in this (hidden) colour, so reset it:
+    // otherwise e.g. bubblegum after dark-neon kept lime corners on a white background.
+    fg.value = '#000000';
 
     switch (preset) {
         case 'classic':
@@ -619,6 +788,7 @@ function copyShortUrl() {
 
 // Export QR Downloads
 function downloadCurrentQR() {
+    if (!confirmScanCheckBeforeExport()) return;
     const size = parseInt(document.getElementById('export-size').value, 10);
     const format = document.getElementById('export-format').value;
     const content = getQRContentString();
@@ -639,6 +809,7 @@ function downloadCurrentQR() {
 }
 
 async function copyQRImageToClipboard() {
+    if (!confirmScanCheckBeforeExport()) return;
     try {
         // qr-code-styling's getRawData() keeps returning the first image it rendered,
         // so render a fresh instance from the current options (same as downloadCurrentQR)

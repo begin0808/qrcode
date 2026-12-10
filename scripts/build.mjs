@@ -1,5 +1,6 @@
 // Build the static site: Tailwind CSS, vendored libraries, cache-busting
-// ?v=<hash> query strings and the service-worker precache list.
+// ?v=<hash> query strings, the service-worker precache list and the version
+// label shown in the page (from package.json, see scripts/version.mjs).
 //
 // Sources you edit: index.html (markup), js/app.js (app code), css/app.css
 // (custom styles). Everything else this script touches is generated.
@@ -11,6 +12,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readPackageVersion, versionLabel } from './version.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const r = (p) => path.join(root, p);
@@ -38,6 +40,13 @@ const STATIC_FILES = [
 ];
 
 const hash = (buf, len = 10) => createHash('sha256').update(buf).digest('hex').slice(0, len);
+// Hash text files with LF line endings so a Windows checkout (CRLF) and CI
+// (LF) produce the same ?v= hashes and cache version.
+const TEXT_EXT = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt', '.md']);
+const readForHash = (file) => {
+    const buf = fs.readFileSync(r(file));
+    return TEXT_EXT.has(path.extname(file)) ? Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n')) : buf;
+};
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // 1. Vendored libraries
@@ -65,7 +74,7 @@ function versionReferences(assets, files) {
     const contents = Object.fromEntries(files.map((f) => [f, fs.readFileSync(r(f), 'utf8')]));
     const urls = [];
     for (const asset of assets) {
-        const url = `${asset}?v=${hash(fs.readFileSync(r(asset)))}`;
+        const url = `${asset}?v=${hash(readForHash(asset))}`;
         const re = new RegExp(`(["'])${escapeRe(asset)}(\\?v=[0-9a-f]+)?(["'])`, 'g');
         let found = false;
         for (const f of files) {
@@ -85,6 +94,21 @@ function versionReferences(assets, files) {
     return urls;
 }
 
+// 3a. Version label (e.g. v20261210) in index.html and the README badge
+const appVersion = versionLabel(readPackageVersion(r('package.json')));
+function writeVersion(file, re, replacement) {
+    const text = fs.readFileSync(r(file), 'utf8');
+    if (!re.test(text)) {
+        throw new Error(`${file}: version placeholder not found (${re})`);
+    }
+    re.lastIndex = 0;
+    const next = text.replace(re, replacement);
+    if (next !== text) fs.writeFileSync(r(file), next);
+}
+writeVersion('index.html', /(<span data-app-version[^>]*>)[^<]*(<\/span>)/g, `$1${appVersion}$2`);
+// shields.io badge text: a literal "-" is written as "--"
+writeVersion('README.md', /(img\.shields\.io\/badge\/Version-).*?(-emerald\?)/, `$1${appVersion.replace(/-/g, '--')}$2`);
+
 const libAssets = [CSS_OUT, ...VENDOR.map(([, dest]) => dest)];
 // Libraries first: app.js embeds their URLs, so its own hash is taken afterwards.
 const versionedUrls = [
@@ -96,7 +120,7 @@ const versionedUrls = [
 const precache = ['./', './index.html', ...STATIC_FILES.map((f) => `./${f}`), ...versionedUrls];
 const versionHash = createHash('sha256');
 for (const file of ['index.html', ...STATIC_FILES, ...libAssets, APP_CSS, APP_JS]) {
-    versionHash.update(fs.readFileSync(r(file)));
+    versionHash.update(readForHash(file));
 }
 const cacheVersion = versionHash.digest('hex').slice(0, 12);
 
@@ -109,4 +133,4 @@ sw = sw.replace(
 fs.writeFileSync(r('sw.js'), sw);
 
 const kb = (f) => (fs.statSync(r(f)).size / 1024).toFixed(1);
-console.log(`\nBuilt ${CSS_OUT} (${kb(CSS_OUT)} KB), ${VENDOR.length} vendor files, ${APP_JS} (${kb(APP_JS)} KB), sw.js cache ${cacheVersion}`);
+console.log(`\n${appVersion}: built ${CSS_OUT} (${kb(CSS_OUT)} KB), ${VENDOR.length} vendor files, ${APP_JS} (${kb(APP_JS)} KB), sw.js cache ${cacheVersion}`);

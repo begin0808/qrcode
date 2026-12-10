@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="css/app.css?v=86f8639e2d">
 
     <!-- Tailwind CSS, pre-built by `npm run build` (placed last, like the former Play CDN injected style) -->
-    <link rel="stylesheet" href="assets/tailwind.css?v=fcb9a8a773">
+    <link rel="stylesheet" href="assets/tailwind.css?v=65c7c689ec">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-300 antialiased selection:bg-brand-500 selection:text-white">
 
@@ -407,9 +407,11 @@
                             <div id="qr-code-canvas" class="flex items-center justify-center"></div>
                         </div>
 
-                        <p class="text-[11px] dark:text-slate-400 text-slate-500 mt-4 flex items-center gap-1">
-                            <svg class="w-3.5 h-3.5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            隨時使用手機相機對準此處進行即時測試
+                        <!-- Scan check: js/app.js decodes every generated code and reports here -->
+                        <p id="scan-check-status" data-state="idle" role="status" aria-live="polite" class="text-[11px] dark:text-slate-400 text-slate-500 mt-4 flex items-start gap-1 max-w-xs text-left leading-relaxed">
+                            <svg class="w-3.5 h-3.5 mt-px shrink-0 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span id="scan-check-icon" class="hidden shrink-0 font-bold" aria-hidden="true"></span>
+                            <span id="scan-check-text">隨時使用手機相機對準此處進行即時測試</span>
                         </p>
                     </div>
 
@@ -1490,6 +1492,12 @@
                     </div>
                 </div>
 
+                <!-- Version label: written by `npm run build` from package.json -->
+                <p class="text-center text-[11px] dark:text-slate-400 text-slate-500">
+                    目前版本 <span data-app-version class="font-mono">v20261210</span>
+                    ・<a href="https://github.com/begin0808/qrcode/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand-500">更新紀錄</a>
+                </p>
+
             </div>
         </section>
 
@@ -1526,6 +1534,6 @@
     <!-- ========================================================================= -->
     <!-- JAVASCRIPT APPLICATION CORE (js/app.js; deferred, so it runs after the libraries in <head>) -->
     <!-- ========================================================================= -->
-    <script defer src="js/app.js?v=d3e81b0f55"></script>
+    <script defer src="js/app.js?v=67a921f412"></script>
 </body>
 </html>

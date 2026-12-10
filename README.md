@@ -1,7 +1,8 @@
 # Studio0808 QR 百寶箱 (All-in-One QR Code Toolkit)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.0-emerald?style=for-the-badge" alt="Version">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20261210-emerald?style=for-the-badge" alt="Version"></a>
+  <a href="https://github.com/begin0808/qrcode/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/begin0808/qrcode/test.yml?branch=main&label=Tests&style=for-the-badge" alt="Tests"></a>
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
   <img src="https://img.shields.io/badge/Offline-PWA%20Ready-green?style=for-the-badge" alt="Offline Ready">
@@ -111,7 +112,15 @@
    - `qr_code.html` 只是轉址到 `index.html` 的小頁面，保留給舊連結使用，不需要修改。
    - 執行 `npm install`（首次）與 `npm run build`，會重新產生 Tailwind CSS、更新 `vendor/` 函式庫、替資源加上版本雜湊並更新 `sw.js` 快取版本。修改任何原始碼後都要重新建置。
    - ⚠️ 新增或修改 Tailwind class 後**一定要重新建置**，否則新樣式不會出現；提交時請一併提交產生的檔案。
-3. **部署至 GitHub Pages**：
+3. **自動測試**（需要安裝 Google Chrome）：
+   - 執行 `npm test`，會用無介面的 Chrome 實際操作網站：產生並解碼各種 QR Code、相機掃描（以影片模擬鏡頭）、下載、離線使用、版本更新等，約 2–3 分鐘。
+   - 只跑部分測試：`npm test -- 掃描檢查`（名稱含該文字的測試）。
+   - 每次推送到 GitHub，[GitHub Actions](https://github.com/begin0808/qrcode/actions/workflows/test.yml) 也會自動執行，並檢查建置產物是否已更新。
+4. **發布新版本**（版本號＝發布日期，例如 `v20261210`）：
+   - 執行 `npm run version:today`，把版本設為今天（同一天第二次發布會變成 `v20261210-2`）。
+   - 執行 `npm run build`（網站「使用手冊」頁底與 README 徽章的版本號會自動更新），並在 `CHANGELOG.md` 寫下這次的更新內容。
+   - commit 後加上版本標籤並推送：`git tag -a v20261210 -m "v20261210"`、`git push origin main v20261210`。
+5. **部署至 GitHub Pages**：
    - 前往 GitHub 專案儲存庫的 **Settings ➔ Pages**。
    - 在 **Build and deployment / Branch** 選擇 `main` 分支與 `/ (root)` 目錄，點擊 **Save** 即可發布！
 
@@ -174,7 +183,9 @@
 
 1. **Local Usage**: Clone this repository and open `index.html` directly in any web browser.
 2. **After editing**: the sources are `index.html` (markup), `js/app.js` (app code) and `css/app.css` (custom styles). Run `npm install` (once) and `npm run build` after any change: it rebuilds the Tailwind CSS, refreshes `vendor/`, adds cache-busting hashes and updates `sw.js`. Commit the generated files too. `qr_code.html` is only a redirect to `index.html` for old links.
-3. **GitHub Pages**: Go to **Repository Settings ➔ Pages**, select the `main` branch with `/ (root)`, and click **Save**.
+3. **Tests**: `npm test` drives the real site in headless Chrome (generate and decode QR codes, fake-camera scanning, downloads, offline use, updates). Needs Google Chrome (or `CHROME_PATH`). GitHub Actions runs it on every push and also checks that the build output is committed.
+4. **Releases**: versions are release dates (`v20261210`, a second release that day is `v20261210-2`). Run `npm run version:today`, then `npm run build`, add a `CHANGELOG.md` entry, commit, and tag (`git tag -a v20261210 -m "v20261210"`).
+5. **GitHub Pages**: Go to **Repository Settings ➔ Pages**, select the `main` branch with `/ (root)`, and click **Save**.
 
 ---
 
