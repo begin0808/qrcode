@@ -12,7 +12,7 @@
  *
  * CACHE_VERSION and PRECACHE_URLS are rewritten by `npm run build`.
  */
-const CACHE_VERSION = '048d3e94acf6';
+const CACHE_VERSION = 'fda8770d52c2';
 // @precache-start
 const PRECACHE_URLS = [
     './',
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
     './manifest.json',
     './icon-192.png',
     './icon-512.png',
-    './assets/tailwind.css?v=1d13c56557',
+    './assets/tailwind.css?v=251ed549a9',
     './vendor/qr-code-styling.js?v=5b5e816fb9',
     './vendor/zxing-library.min.js?v=3ede94153f',
     './vendor/barcode-detector-ponyfill.js?v=0df035ef68',

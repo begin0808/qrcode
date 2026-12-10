@@ -280,7 +280,7 @@
     </style>
 
     <!-- Tailwind CSS, pre-built by `npm run build` (placed last, like the former Play CDN injected style) -->
-    <link rel="stylesheet" href="assets/tailwind.css?v=1d13c56557">
+    <link rel="stylesheet" href="assets/tailwind.css?v=251ed549a9">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-300 antialiased selection:bg-brand-500 selection:text-white">
 
@@ -1179,9 +1179,15 @@
                             </button>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-slate-600 dark:text-slate-300">
-                            <div>SSID：<span id="wifi-parsed-ssid" class="font-mono font-bold text-slate-900 dark:text-white"></span></div>
-                            <div>密碼：<span id="wifi-parsed-pass" class="font-mono font-bold text-slate-900 dark:text-white"></span></div>
+                            <div class="break-all">SSID：<span id="wifi-parsed-ssid" class="font-mono font-bold text-slate-900 dark:text-white"></span></div>
+                            <div class="break-all">密碼：<span id="wifi-parsed-pass" class="font-mono font-bold text-slate-900 dark:text-white"></span></div>
+                            <div class="col-span-2">加密：<span id="wifi-parsed-type" class="font-bold text-slate-900 dark:text-white"></span></div>
                         </div>
+                    </div>
+
+                    <!-- Parsed details for contacts, email, SMS, phone and map locations -->
+                    <div id="decoded-kv-details" class="hidden p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs">
+                        <dl id="decoded-kv-list" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-slate-600 dark:text-slate-300"></dl>
                     </div>
 
                     <!-- Action Buttons -->
@@ -1189,7 +1195,7 @@
                         <!-- Big Open URL Button -->
                         <a id="btn-open-decoded-url" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-                            <span>前往網址</span>
+                            <span id="btn-open-decoded-label">前往網址</span>
                         </a>
 
                         <button onclick="copyDecodedText()" class="px-4 py-2.5 bg-brand-500 hover:bg-brand-400 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5">
@@ -1347,7 +1353,7 @@
                                     開啟百寶箱預設直接啟動手機/筆電鏡頭開始掃描！支援一鍵翻轉前後鏡頭、暗處手電筒補光、掃描提示音效與防重複掃描機制。電腦上亦可直接按 <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-pink-500 font-mono text-[10px]">Ctrl + V</kbd> 貼上截圖秒速辨識！
                                 </p>
                                 <ul class="text-[11px] dark:text-slate-400 text-slate-500 space-y-1 list-disc list-inside">
-                                    <li>智慧結果：網址一鍵前往/自動開啟、Wi-Fi 一鍵複製密碼。</li>
+                                    <li>智慧結果：自動辨識網址、Wi-Fi、電話、簡訊、Email、地圖座標與聯絡人名片（vCard / MECARD），一鍵前往、撥打、傳簡訊、寫信、開地圖或加入聯絡人；Wi-Fi 可一鍵複製密碼。</li>
                                     <li>支援條碼、QR Code 與各類二維條碼快速解碼。</li>
                                 </ul>
                             </div>
@@ -1785,6 +1791,7 @@
             lastScannedText: '',
             lastScannedTime: 0,
             parsedWifiPass: '',
+            decodedBlobUrl: null,
             wasCameraRunningBeforeHide: false
         };
 
@@ -1967,8 +1974,8 @@
                     const ssid = document.getElementById('wifi-ssid').value.trim() || 'My_WiFi';
                     const pass = document.getElementById('wifi-password').value;
                     const enc = document.getElementById('wifi-encryption').value;
-                    const hidden = document.getElementById('wifi-hidden').checked ? 'true' : 'false';
-                    return `WIFI:S:${ssid};T:${enc};P:${pass};H:${hidden};;`;
+                    const hidden = document.getElementById('wifi-hidden').checked;
+                    return buildWifiPayload({ ssid, password: pass, encryption: enc, hidden });
                 case 'vcard':
                     const name = document.getElementById('vcard-name').value.trim() || '王小明';
                     const title = document.getElementById('vcard-title').value.trim();
@@ -1976,7 +1983,7 @@
                     const phone = document.getElementById('vcard-phone').value.trim();
                     const email = document.getElementById('vcard-email').value.trim();
                     const web = document.getElementById('vcard-url').value.trim();
-                    return `BEGIN:VCARD\nVERSION:3.0\nN:${name}\nFN:${name}\nORG:${org}\nTITLE:${title}\nTEL:${phone}\nEMAIL:${email}\nURL:${web}\nEND:VCARD`;
+                    return buildVCard({ name, title, org, phone, email, url: web });
                 case 'email':
                     const to = document.getElementById('email-to').value.trim();
                     const subject = encodeURIComponent(document.getElementById('email-subject').value.trim());
@@ -2054,7 +2061,7 @@
             const logoMargin = parseInt(document.getElementById('logo-margin').value, 10);
 
             const options = {
-                data: content,
+                data: toQrData(content),
                 margin: margin,
                 qrOptions: {
                     errorCorrectionLevel: errorLevel
@@ -2394,7 +2401,9 @@
 
         async function copyQRImageToClipboard() {
             try {
-                const blob = await AppState.qrInstance.getRawData('png');
+                // qr-code-styling's getRawData() keeps returning the first image it rendered,
+                // so render a fresh instance from the current options (same as downloadCurrentQR)
+                const blob = await new QRCodeStyling({ ...AppState.qrInstance._options }).getRawData('png');
                 if (blob && navigator.clipboard && navigator.clipboard.write) {
                     await navigator.clipboard.write([
                         new ClipboardItem({ 'image/png': blob })
@@ -2498,7 +2507,7 @@
                     width: 220,
                     height: 220,
                     type: 'svg',
-                    data: uploadedDirectUrl,
+                    data: toQrData(uploadedDirectUrl),
                     dotsOptions: {
                         color: '#4f46e5',
                         type: 'rounded'
@@ -3249,6 +3258,415 @@
                 : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300');
         }
 
+        // =========================================================================
+        // QR CONTENT FORMATS: escaping for the generator, parsing for the scanner
+        // =========================================================================
+
+        // qr-code-styling 1.6.0-rc.1 keeps only the low byte of each character
+        // (charCode & 0xff), so 中文 and other non-ASCII text produced unreadable QR codes.
+        // Hand it the UTF-8 bytes as a "binary string" instead; every decoder reads
+        // these as UTF-8. Re-check this if qr-code-styling is upgraded.
+        function toQrData(text) {
+            const str = String(text);
+            if (!/[^\x00-\x7f]/.test(str)) return str;
+            let bytes = '';
+            for (const byte of new TextEncoder().encode(str)) {
+                bytes += String.fromCharCode(byte);
+            }
+            return bytes;
+        }
+
+        // WIFI: / MECARD: / MATMSG: field values must backslash-escape \ ; , " :
+        function escapeQrFieldValue(value) {
+            return String(value).replace(/([\\;,":])/g, '\\$1');
+        }
+
+        // vCard 3.0 text values (RFC 2426 section 5): escape \ , ; and line breaks
+        function escapeVCardText(value) {
+            return String(value)
+                .replace(/\\/g, '\\\\')
+                .replace(/\r\n|\r|\n/g, '\\n')
+                .replace(/([,;])/g, '\\$1');
+        }
+
+        function singleLine(value) {
+            return String(value || '').replace(/[\r\n]+/g, ' ').trim();
+        }
+
+        function buildWifiPayload({ ssid, password, encryption, hidden }) {
+            let payload = `WIFI:S:${escapeQrFieldValue(ssid)};T:${encryption};`;
+            if (encryption !== 'nopass') {
+                payload += `P:${escapeQrFieldValue(password)};`;
+            }
+            if (hidden) {
+                payload += 'H:true;';
+            }
+            return payload + ';';
+        }
+
+        function buildVCard({ name, title, org, phone, email, url, phones, emails, urls }) {
+            const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${escapeVCardText(name)};;;;`, `FN:${escapeVCardText(name)}`];
+            if (org) lines.push(`ORG:${escapeVCardText(org)}`);
+            if (title) lines.push(`TITLE:${escapeVCardText(title)}`);
+            for (const tel of (phones || [phone])) if (singleLine(tel)) lines.push(`TEL;TYPE=CELL:${singleLine(tel)}`);
+            for (const mail of (emails || [email])) if (singleLine(mail)) lines.push(`EMAIL;TYPE=INTERNET:${singleLine(mail)}`);
+            for (const link of (urls || [url])) if (singleLine(link)) lines.push(`URL:${singleLine(link)}`);
+            lines.push('END:VCARD');
+            return lines.join('\r\n');
+        }
+
+        // Split on separators that are not backslash-escaped (escapes are kept)
+        function splitUnescaped(str, sep) {
+            const parts = [];
+            let current = '';
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i];
+                if (ch === '\\' && i + 1 < str.length) {
+                    current += ch + str[i + 1];
+                    i++;
+                } else if (ch === sep) {
+                    parts.push(current);
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            parts.push(current);
+            return parts;
+        }
+
+        function unescapeBackslashes(str) {
+            return str.replace(/\\(.)/g, '$1');
+        }
+
+        // "KEY:value;KEY:value;;" bodies used by WIFI:, MECARD: and MATMSG:
+        function parseFieldList(body) {
+            const fields = {};
+            for (const part of splitUnescaped(body, ';')) {
+                const idx = part.indexOf(':');
+                if (idx <= 0) continue;
+                const key = part.slice(0, idx).trim().toUpperCase();
+                let raw = part.slice(idx + 1);
+                // Values that could be mistaken for hex may be wrapped in double quotes
+                if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"') && !raw.endsWith('\\"')) {
+                    raw = raw.slice(1, -1);
+                }
+                (fields[key] = fields[key] || []).push(unescapeBackslashes(raw));
+            }
+            return fields;
+        }
+
+        function safeDecodeURIComponent(str) {
+            try {
+                return decodeURIComponent(str);
+            } catch (e) {
+                return str;
+            }
+        }
+
+        // Query string without turning "+" into spaces (mailto:/sms: use %20)
+        function parseQueryString(query) {
+            const params = {};
+            for (const pair of query.split('&')) {
+                if (!pair) continue;
+                const idx = pair.indexOf('=');
+                const key = safeDecodeURIComponent(idx >= 0 ? pair.slice(0, idx) : pair).toLowerCase();
+                params[key] = safeDecodeURIComponent(idx >= 0 ? pair.slice(idx + 1) : '');
+            }
+            return params;
+        }
+
+        function decodeQuotedPrintable(str) {
+            const bytes = [];
+            const encoder = new TextEncoder();
+            for (let i = 0; i < str.length; i++) {
+                if (str[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(str.substr(i + 1, 2))) {
+                    bytes.push(parseInt(str.substr(i + 1, 2), 16));
+                    i += 2;
+                } else {
+                    const ch = String.fromCodePoint(str.codePointAt(i));
+                    bytes.push(...encoder.encode(ch));
+                    i += ch.length - 1;
+                }
+            }
+            return new TextDecoder().decode(new Uint8Array(bytes));
+        }
+
+        function hasCjk(str) {
+            return /[\u3400-\u9fff\uf900-\ufaff]/.test(str);
+        }
+
+        // vCard 2.1 / 3.0 / 4.0 → { name, org, title, phones, emails, urls }
+        function parseVCard(text) {
+            const lines = [];
+            for (const line of text.split(/\r\n|\r|\n/)) {
+                const last = lines.length - 1;
+                if (last >= 0 && /^[ \t]/.test(line)) {
+                    lines[last] += line.slice(1); // RFC line folding
+                } else if (last >= 0 && /=$/.test(lines[last]) && /QUOTED-PRINTABLE/i.test(lines[last])) {
+                    lines[last] = lines[last].slice(0, -1) + line; // vCard 2.1 soft line break
+                } else {
+                    lines.push(line);
+                }
+            }
+
+            const props = {};
+            for (const line of lines) {
+                const idx = line.indexOf(':');
+                if (idx <= 0) continue;
+                const head = line.slice(0, idx).split(';');
+                const name = head[0].replace(/^item\d+\./i, '').toUpperCase();
+                let value = line.slice(idx + 1);
+                if (head.some(p => /^(ENCODING=)?QUOTED-PRINTABLE$/i.test(p))) {
+                    value = decodeQuotedPrintable(value);
+                }
+                (props[name] = props[name] || []).push(value);
+            }
+
+            const textValue = (v) => (v == null ? '' : v.replace(/\\[nN]/g, '\n').replace(/\\(.)/g, '$1').trim());
+            const components = (v) => splitUnescaped(v || '', ';').map(textValue);
+
+            let name = textValue(props.FN && props.FN[0]);
+            if (!name && props.N) {
+                const [family = '', given = ''] = components(props.N[0]);
+                name = hasCjk(family + given) ? family + given : [given, family].filter(Boolean).join(' ');
+            }
+            return {
+                name,
+                org: props.ORG ? components(props.ORG[0]).filter(Boolean).join(' ') : '',
+                title: textValue(props.TITLE && props.TITLE[0]),
+                phones: (props.TEL || []).map(textValue).filter(Boolean),
+                emails: (props.EMAIL || []).map(textValue).filter(Boolean),
+                urls: (props.URL || []).map(textValue).filter(Boolean)
+            };
+        }
+
+        // MECARD:N:Doe,John;TEL:...;EMAIL:...;; → same shape as parseVCard
+        function parseMeCard(body) {
+            const f = parseFieldList(body);
+            const n = (f.N && f.N[0]) || '';
+            const [family = '', given = ''] = n.split(',');
+            const name = given ? (hasCjk(n) ? family + given : `${given} ${family}`) : n;
+            return {
+                name: name.trim(),
+                org: (f.ORG && f.ORG[0]) || '',
+                title: '',
+                phones: f.TEL || [],
+                emails: f.EMAIL || [],
+                urls: f.URL || []
+            };
+        }
+
+        const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        function buildSmsHref(number, body) {
+            const num = number.trim();
+            if (!body) return `sms:${num}`;
+            return `sms:${num}${IS_IOS ? '&' : '?'}body=${encodeURIComponent(body)}`;
+        }
+
+        function buildMailtoHref(to, subject, body) {
+            const query = [];
+            if (subject) query.push(`subject=${encodeURIComponent(subject)}`);
+            if (body) query.push(`body=${encodeURIComponent(body)}`);
+            return `mailto:${to.trim()}${query.length ? '?' + query.join('&') : ''}`;
+        }
+
+        const WIFI_ENCRYPTION_LABELS = { WPA: 'WPA / WPA2 / WPA3', WPA2: 'WPA2', WPA3: 'WPA3', SAE: 'WPA3', WEP: 'WEP', NOPASS: '無密碼（開放網路）' };
+
+        const DECODE_TAG_CLASSES = {
+            url: 'bg-emerald-500/15 text-emerald-500',
+            wifi: 'bg-indigo-500/15 text-indigo-500',
+            tel: 'bg-amber-500/15 text-amber-500',
+            sms: 'bg-amber-500/15 text-amber-500',
+            email: 'bg-rose-500/15 text-rose-500',
+            geo: 'bg-teal-500/15 text-teal-500',
+            contact: 'bg-sky-500/15 text-sky-500',
+            text: 'bg-purple-500/15 text-purple-500'
+        };
+
+        // Classify a decoded QR string and work out what the result panel shows.
+        // Returns { kind, label, action?: { href, text, newTab }, details?: [[label, value]], wifi?, contact?, vcfText? }
+        function parseScannedContent(text) {
+            const content = text.trim();
+            const lower = content.toLowerCase();
+
+            if (/^https?:\/\//i.test(content)) {
+                return { kind: 'url', label: '網址 URL', action: { href: content, text: '前往網址', newTab: true } };
+            }
+
+            if (lower.startsWith('wifi:')) {
+                const f = parseFieldList(content.slice(5));
+                const type = ((f.T && f.T[0]) || '').trim().toUpperCase();
+                const password = (f.P && f.P[0]) || '';
+                const encryption = type || (password ? 'WPA' : 'NOPASS');
+                return {
+                    kind: 'wifi',
+                    label: 'WI-FI',
+                    wifi: {
+                        ssid: (f.S && f.S[0]) || '',
+                        password: encryption === 'NOPASS' ? '' : password,
+                        encryption: WIFI_ENCRYPTION_LABELS[encryption] || encryption,
+                        hidden: /^true$/i.test((f.H && f.H[0]) || '')
+                    }
+                };
+            }
+
+            if (lower.startsWith('tel:')) {
+                const number = content.slice(4).trim();
+                return { kind: 'tel', label: '電話', action: { href: `tel:${number}`, text: '撥打電話' }, details: [['電話號碼', number]] };
+            }
+
+            if (lower.startsWith('smsto:') || lower.startsWith('sms:')) {
+                const isSmsTo = lower.startsWith('smsto:');
+                const rest = content.slice(isSmsTo ? 6 : 4);
+                let number = rest;
+                let body = '';
+                const query = !isSmsTo && rest.match(/^([^?&]*)[?&](.*)$/s);
+                if (query) {
+                    number = query[1];
+                    body = parseQueryString(query[2]).body || '';
+                } else {
+                    const idx = rest.indexOf(':');
+                    if (idx >= 0) {
+                        number = rest.slice(0, idx);
+                        body = rest.slice(idx + 1);
+                    }
+                }
+                number = safeDecodeURIComponent(number.trim());
+                const details = [['電話號碼', number]];
+                if (body) details.push(['簡訊內容', body]);
+                return { kind: 'sms', label: '簡訊', action: { href: buildSmsHref(number, body), text: '傳送簡訊' }, details };
+            }
+
+            if (lower.startsWith('mailto:')) {
+                const rest = content.slice(7);
+                const q = rest.indexOf('?');
+                const to = safeDecodeURIComponent(q >= 0 ? rest.slice(0, q) : rest);
+                const params = q >= 0 ? parseQueryString(rest.slice(q + 1)) : {};
+                const details = [['收件人', to]];
+                if (params.subject) details.push(['主旨', params.subject]);
+                if (params.body) details.push(['內容', params.body]);
+                return { kind: 'email', label: 'Email', action: { href: buildMailtoHref(to, params.subject, params.body), text: '寫信' }, details };
+            }
+
+            if (lower.startsWith('matmsg:')) {
+                const f = parseFieldList(content.slice(7));
+                const to = (f.TO && f.TO[0]) || '';
+                const subject = (f.SUB && f.SUB[0]) || '';
+                const body = (f.BODY && f.BODY[0]) || '';
+                const details = [['收件人', to]];
+                if (subject) details.push(['主旨', subject]);
+                if (body) details.push(['內容', body]);
+                return { kind: 'email', label: 'Email', action: { href: buildMailtoHref(to, subject, body), text: '寫信' }, details };
+            }
+
+            if (lower.startsWith('geo:')) {
+                const rest = content.slice(4);
+                const coords = rest.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+                const q = rest.indexOf('?');
+                const label = q >= 0 ? (parseQueryString(rest.slice(q + 1)).q || '') : '';
+                const lat = coords ? parseFloat(coords[1]) : NaN;
+                const lng = coords ? parseFloat(coords[2]) : NaN;
+                const validCoords = coords && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0 && label);
+                if (validCoords || label) {
+                    const query = label || `${coords[1]},${coords[2]}`;
+                    const details = [];
+                    if (validCoords) details.push(['座標', `${coords[1]}, ${coords[2]}`]);
+                    if (label) details.push(['地點', label]);
+                    return {
+                        kind: 'geo',
+                        label: '地圖位置',
+                        action: { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`, text: '開啟地圖', newTab: true },
+                        details
+                    };
+                }
+            }
+
+            const isVCard = lower.startsWith('begin:vcard');
+            if (isVCard || lower.startsWith('mecard:')) {
+                const contact = isVCard ? parseVCard(content) : parseMeCard(content.slice(7));
+                const details = [];
+                if (contact.name) details.push(['姓名', contact.name]);
+                if (contact.org) details.push(['公司', contact.org]);
+                if (contact.title) details.push(['職稱', contact.title]);
+                contact.phones.forEach(v => details.push(['電話', v]));
+                contact.emails.forEach(v => details.push(['Email', v]));
+                contact.urls.forEach(v => details.push(['網站', v]));
+                return {
+                    kind: 'contact',
+                    label: '聯絡人',
+                    contact,
+                    vcfText: isVCard ? content : buildVCard(contact),
+                    action: { text: '加入聯絡人' },
+                    details
+                };
+            }
+
+            return { kind: 'text', label: '文字/條碼' };
+        }
+
+        function vcfFileName(name) {
+            const safe = String(name || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+            return `${safe || 'contact'}.vcf`;
+        }
+
+        function setDecodedAction(parsed) {
+            const btn = document.getElementById('btn-open-decoded-url');
+            const label = document.getElementById('btn-open-decoded-label');
+            if (AppState.decodedBlobUrl) {
+                URL.revokeObjectURL(AppState.decodedBlobUrl);
+                AppState.decodedBlobUrl = null;
+            }
+            btn.removeAttribute('download');
+
+            const action = parsed.action;
+            if (!action) {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+                btn.href = '#';
+                return;
+            }
+
+            let href = action.href;
+            if (parsed.kind === 'contact') {
+                AppState.decodedBlobUrl = URL.createObjectURL(new Blob([parsed.vcfText], { type: 'text/vcard;charset=utf-8' }));
+                href = AppState.decodedBlobUrl;
+                btn.setAttribute('download', vcfFileName(parsed.contact.name));
+            }
+            btn.href = href;
+            if (action.newTab) {
+                btn.target = '_blank';
+            } else {
+                btn.removeAttribute('target'); // tel:, sms:, mailto: and downloads stay in this tab
+            }
+            if (label) label.textContent = action.text;
+            btn.classList.remove('hidden');
+            btn.classList.add('flex');
+        }
+
+        function renderDecodedDetails(details) {
+            const box = document.getElementById('decoded-kv-details');
+            const list = document.getElementById('decoded-kv-list');
+            if (!box || !list) return;
+            list.textContent = '';
+            if (!details || details.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+            for (const [name, value] of details) {
+                const dt = document.createElement('dt');
+                dt.className = 'font-semibold whitespace-nowrap';
+                dt.textContent = name;
+                const dd = document.createElement('dd');
+                dd.className = 'font-mono text-slate-900 dark:text-white break-all whitespace-pre-wrap';
+                dd.textContent = value;
+                list.append(dt, dd);
+            }
+            box.classList.remove('hidden');
+        }
+
         function handleScanSuccess(text) {
             playBeep();
             if (navigator.vibrate) {
@@ -3267,15 +3685,25 @@
             timeBadge.textContent = new Date().toLocaleTimeString();
             resultBox.classList.remove('hidden');
 
-            // Detect Content Type
-            if (text.startsWith('http://') || text.startsWith('https://')) {
-                typeTag.textContent = '網址 URL';
-                typeTag.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500';
-                openLinkBtn.href = text;
-                openLinkBtn.classList.remove('hidden');
-                openLinkBtn.classList.add('flex');
-                if (wifiDetails) wifiDetails.classList.add('hidden');
+            // Detect content type and fill the result panel
+            const parsed = parseScannedContent(text);
+            typeTag.textContent = parsed.label;
+            typeTag.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ' + DECODE_TAG_CLASSES[parsed.kind];
+            setDecodedAction(parsed);
+            renderDecodedDetails(parsed.details);
 
+            if (parsed.kind === 'wifi' && wifiDetails) {
+                const w = parsed.wifi;
+                document.getElementById('wifi-parsed-ssid').textContent = w.ssid;
+                document.getElementById('wifi-parsed-pass').textContent = w.password || '(無密碼)';
+                document.getElementById('wifi-parsed-type').textContent = w.encryption + (w.hidden ? '（隱藏網路）' : '');
+                AppState.parsedWifiPass = w.password;
+                wifiDetails.classList.remove('hidden');
+            } else if (wifiDetails) {
+                wifiDetails.classList.add('hidden');
+            }
+
+            if (parsed.kind === 'url') {
                 const urlCheck = inspectScannedUrl(text);
                 showDecodedUrlHost(urlCheck);
 
@@ -3293,42 +3721,8 @@
                         }, 800);
                     }
                 }
-            } else if (text.startsWith('WIFI:')) {
-                showDecodedUrlHost(null);
-                typeTag.textContent = 'WI-FI';
-                typeTag.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500';
-                openLinkBtn.classList.add('hidden');
-                openLinkBtn.classList.remove('flex');
-                
-                // Parse Wi-Fi parameters
-                const ssidMatch = text.match(/S:([^;]+);/);
-                const passMatch = text.match(/P:([^;]+);/);
-                const ssid = ssidMatch ? ssidMatch[1] : '';
-                const pass = passMatch ? passMatch[1] : '';
-                
-                if (wifiDetails) {
-                    const elSsid = document.getElementById('wifi-parsed-ssid');
-                    const elPass = document.getElementById('wifi-parsed-pass');
-                    if (elSsid) elSsid.textContent = ssid;
-                    if (elPass) elPass.textContent = pass || '(無密碼)';
-                    AppState.parsedWifiPass = pass;
-                    wifiDetails.classList.remove('hidden');
-                }
-            } else if (text.startsWith('tel:') || text.startsWith('smsto:')) {
-                showDecodedUrlHost(null);
-                typeTag.textContent = '電話/簡訊';
-                typeTag.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500';
-                openLinkBtn.href = text;
-                openLinkBtn.classList.remove('hidden');
-                openLinkBtn.classList.add('flex');
-                if (wifiDetails) wifiDetails.classList.add('hidden');
             } else {
                 showDecodedUrlHost(null);
-                typeTag.textContent = '文字/條碼';
-                typeTag.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-500';
-                openLinkBtn.classList.add('hidden');
-                openLinkBtn.classList.remove('flex');
-                if (wifiDetails) wifiDetails.classList.add('hidden');
             }
 
             saveToHistory('掃描解碼', text);
@@ -3437,7 +3831,7 @@ MEMBER-VIP-888999`;
                     ...AppState.qrInstance._options,
                     width: 140,
                     height: 140,
-                    data: itemData
+                    data: toQrData(itemData)
                 });
 
                 itemQR.append(canvasDiv);
