@@ -1,0 +1,2284 @@
+// Global Application State
+const AppState = {
+    currentTab: 'scanner', // Default to Scanner as requested by user
+    currentType: 'url',
+    qrInstance: null,
+    imgQRInstance: null,
+    customLogoData: null,
+    activeDotsType: 'square',
+    colorMode: 'single',
+    cameraStream: null,
+    codeReader: null,
+    isCameraRunning: false,
+    batchItems: [],
+    uploadedImageUrl: null,
+    // Scanner & Mobile enhancements
+    soundEnabled: localStorage.getItem('qr_sound_enabled') !== 'false',
+    autoOpenUrl: localStorage.getItem('qr_auto_open') === 'true',
+    currentFacingMode: 'environment',
+    selectedDeviceId: null,
+    isTorchOn: false,
+    zoomLevel: 1,
+    barcodeDetector: null,
+    detectorKind: null, // 'native' | 'wasm' | null (fallback to ZXing JS)
+    scanLoopToken: 0,
+    lastScannedText: '',
+    lastScannedTime: 0,
+    parsedWifiPass: '',
+    decodedBlobUrl: null,
+    wasCameraRunningBeforeHide: false
+};
+
+// Built-in SVG Logos for Social / Brands
+const BuiltinLogos = {
+    line: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill='%2306C755' d='M256 0C114.6 0 0 93.4 0 208.6c0 103.2 91.8 189.6 215.8 205.1 8.4 1.8 19.8 5.5 22.7 12.7 2.6 6.4 1.7 16.4.8 22.9 0 0-3.1 18.7-3.8 22.7-1.2 6.9-4.8 26.9 23.5 14.7 28.3-12.2 152.7-89.9 208.5-154C506.6 287.4 512 249 512 208.6 512 93.4 397.4 0 256 0z'/%3E%3Cg fill='%23ffffff'%3E%3Cpath d='M79 150h28v120h52v24H79z'/%3E%3Cpath d='M179 150h28v144h-28z'/%3E%3Cpath d='M229 150h28l48 88v-88h28v144h-28l-48-88v88h-28z'/%3E%3Cpath d='M354 150h80v24h-52v36h44v24h-44v36h52v24h-80z'/%3E%3C/g%3E%3C/svg%3E",
+    facebook: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%231877F2' d='M48 24a24 24 0 10-27.75 23.7v-16.76h-6.1V24h6.1v-5.27c0-6 3.58-9.33 9.06-9.33 2.62 0 5.37.47 5.37.47v5.9h-3.03c-2.98 0-3.9 1.85-3.9 3.75V24h6.66l-1.07 6.94h-5.6v16.76A24 24 0 0048 24z'/%3E%3Cpath fill='%23fff' d='M33.34 30.94l1.07-6.94h-6.66v-4.48c0-1.9.92-3.75 3.9-3.75h3.03v-5.9s-2.75-.47-5.37-.47c-5.48 0-9.06 3.33-9.06 9.33V24h-6.1v6.94h6.1v16.76a24.36 24.36 0 007.5 0V30.94h5.6z'/%3E%3C/svg%3E",
+    instagram: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3CradialGradient id='a' cx='19.38' cy='42.035' r='44.899' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23fd5'/%3E%3Cstop offset='.1' stop-color='%23fd5'/%3E%3Cstop offset='.5' stop-color='%23ff543e'/%3E%3Cstop offset='1' stop-color='%23c837ab'/%3E%3C/radialGradient%3E%3Cpath fill='url(%23a)' d='M34 6H14A8 8 0 006 14v20a8 8 0 008 8h20a8 8 0 008-8V14a8 8 0 00-8-8z'/%3E%3Cpath fill='%23fff' d='M24 14a10 10 0 1010 10 10 10 0 00-10-10zm0 16.5A6.5 6.5 0 1130.5 24 6.51 6.51 0 0124 30.5zm10.75-17.1a2.35 2.35 0 11-2.35-2.35 2.35 2.35 0 012.35 2.35z'/%3E%3C/svg%3E",
+    youtube: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23FF0000' d='M43.2 13.6a5.5 5.5 0 00-3.9-3.9C35.8 8.6 24 8.6 24 8.6s-11.8 0-15.3 1.1A5.5 5.5 0 004.8 13.6 57.6 57.6 0 003.8 24c0 3.5.3 7 1 10.4a5.5 5.5 0 003.9 3.9c3.5 1.1 15.3 1.1 15.3 1.1s11.8 0 15.3-1.1a5.5 5.5 0 003.9-3.9c.7-3.4 1-6.9 1-10.4 0-3.5-.3-7-1-10.4z'/%3E%3Cpath fill='%23fff' d='M19.5 30.5l11-6.5-11-6.5v13z'/%3E%3C/svg%3E",
+    github: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%2324292e' d='M24 4C12.95 4 4 12.95 4 24c0 8.84 5.73 16.34 13.68 18.99 1 .18 1.36-.43 1.36-.96 0-.47-.02-1.73-.03-3.39-5.56 1.21-6.74-2.68-6.74-2.68-.91-2.31-2.22-2.93-2.22-2.93-1.81-1.24.14-1.22.14-1.22 2 .14 3.06 2.06 3.06 2.06 1.78 3.05 4.67 2.17 5.81 1.66.18-1.29.7-2.17 1.27-2.67-4.44-.5-9.11-2.22-9.11-9.88 0-2.18.78-3.97 2.06-5.37-.21-.51-.89-2.54.2-5.3 0 0 1.68-.54 5.5 2.05A19.14 19.14 0 0124 16.3c1.7.01 3.42.23 5.02.68 3.82-2.59 5.49-2.05 5.49-2.05 1.1 2.76.42 4.79.21 5.3 1.29 1.4 2.05 3.19 2.05 5.37 0 7.68-4.68 9.37-9.14 9.86.72.62 1.37 1.84 1.37 3.71 0 2.68-.02 4.84-.02 5.5 0 .54.36 1.16 1.37.96C38.28 40.33 44 32.83 44 24c0-11.05-8.95-20-20-20z'/%3E%3C/svg%3E"
+};
+
+// Initialize Application
+document.addEventListener('DOMContentLoaded', () => {
+    initQRGenerator();
+    setupLiveInputListeners();
+    setupClipboardPasteListener();
+    renderHistoryList();
+    initScannerSettings();
+
+    // Auto-start camera since default tab is scanner!
+    if (AppState.currentTab === 'scanner') {
+        autoStartCamera();
+    }
+});
+
+// Offline support: cache the app shell, libraries and the WASM decoder (see sw.js)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then((registration) => {
+            // Browsers may postpone their own update check; ask explicitly so a new
+            // deploy is picked up (and old caches cleared) on this visit, and again
+            // whenever an installed PWA comes back to the foreground. Skipped while a
+            // worker is still installing (first visit): it is already the newest one.
+            const checkForUpdate = () => {
+                if (registration.installing || registration.waiting) return;
+                registration.update().catch(() => {});
+            };
+            checkForUpdate();
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) checkForUpdate();
+            });
+        }).catch(err => console.warn('Service worker registration failed:', err));
+    });
+}
+
+// Handle page visibility change (pause camera when tab is hidden to save power/privacy)
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        if (AppState.isCameraRunning) {
+            stopCameraScanning();
+            AppState.wasCameraRunningBeforeHide = true;
+        }
+    } else {
+        if (AppState.currentTab === 'scanner' && AppState.wasCameraRunningBeforeHide) {
+            AppState.wasCameraRunningBeforeHide = false;
+            startCameraScanning();
+        }
+    }
+});
+
+// Tab Switching
+function switchTab(tabId) {
+    AppState.currentTab = tabId;
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(el => {
+        el.classList.remove('nav-tab-active', 'dark:bg-slate-800', 'bg-white', 'text-slate-900', 'dark:text-white');
+        el.classList.add('nav-tab-inactive', 'dark:text-slate-400', 'text-slate-600');
+    });
+
+    const activeContent = document.getElementById(`tab-${tabId}`);
+    const activeBtn = document.getElementById(`nav-btn-${tabId}`);
+
+    if (activeContent) activeContent.classList.add('active');
+    if (activeBtn) {
+        activeBtn.classList.remove('nav-tab-inactive', 'dark:text-slate-400', 'text-slate-600');
+        activeBtn.classList.add('nav-tab-active', 'dark:bg-slate-800', 'bg-white', 'text-slate-900', 'dark:text-white');
+        // Scroll into view on mobile so the selected tab is always visible
+        activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+
+    // Camera control on tab switch: automatically turn camera on when entering scanner!
+    if (tabId === 'scanner') {
+        if (!AppState.isCameraRunning) {
+            startCameraScanning();
+        }
+    } else if (AppState.isCameraRunning) {
+        stopCameraScanning();
+    }
+}
+
+// Theme Toggle (Dark / Light)
+function toggleTheme() {
+    const html = document.documentElement;
+    const moonIcons = document.querySelectorAll('.theme-icon-moon');
+    const sunIcons = document.querySelectorAll('.theme-icon-sun');
+
+    if (html.classList.contains('light')) {
+        html.classList.remove('light');
+        html.classList.add('dark');
+        moonIcons.forEach(i => i.classList.add('hidden'));
+        sunIcons.forEach(i => i.classList.remove('hidden'));
+        showToast('已切換為質感深色模式 🌙');
+    } else {
+        html.classList.remove('dark');
+        html.classList.add('light');
+        sunIcons.forEach(i => i.classList.add('hidden'));
+        moonIcons.forEach(i => i.classList.remove('hidden'));
+        showToast('已切換為清新溫柔淺色風格 🌸');
+    }
+}
+
+// =========================================================================
+// QR GENERATOR LOGIC
+// =========================================================================
+function initQRGenerator() {
+    const container = document.getElementById('qr-code-canvas');
+    container.innerHTML = '';
+
+    AppState.qrInstance = new QRCodeStyling({
+        width: 300,
+        height: 300,
+        type: "svg",
+        data: "https://example.com",
+        image: "",
+        dotsOptions: {
+            color: "#000000",
+            type: "square"
+        },
+        backgroundOptions: {
+            color: "#ffffff"
+        },
+        imageOptions: {
+            crossOrigin: "anonymous",
+            margin: 6,
+            imageSize: 0.35,
+            hideBackgroundDots: true
+        },
+        cornersSquareOptions: {
+            color: "#000000",
+            type: "square"
+        },
+        cornersDotOptions: {
+            color: "#000000",
+            type: "square"
+        },
+        qrOptions: {
+            errorCorrectionLevel: "H"
+        }
+    });
+
+    AppState.qrInstance.append(container);
+    updateQR();
+}
+
+function setQRType(type) {
+    AppState.currentType = type;
+    document.querySelectorAll('.qr-type-btn').forEach(btn => {
+        btn.classList.remove('active', 'border-brand-500', 'text-brand-500', 'shadow-sm');
+        btn.classList.add('type-btn-inactive', 'dark:border-slate-800', 'border-slate-200');
+    });
+
+    const activeBtn = document.querySelector(`.qr-type-btn[data-type="${type}"]`);
+    if (activeBtn) {
+        activeBtn.classList.remove('type-btn-inactive', 'dark:border-slate-800', 'border-slate-200');
+        activeBtn.classList.add('active', 'border-brand-500', 'text-brand-500', 'shadow-sm');
+    }
+
+    document.querySelectorAll('.type-input-form').forEach(f => f.classList.add('hidden'));
+    const activeForm = document.getElementById(`input-form-${type}`);
+    if (activeForm) activeForm.classList.remove('hidden');
+
+    updateQR();
+}
+
+function getQRContentString() {
+    switch (AppState.currentType) {
+        case 'url':
+            const url = document.getElementById('field-url').value.trim();
+            return url || 'https://example.com';
+        case 'text':
+            const txt = document.getElementById('field-text').value.trim();
+            return txt || 'QR Code Text';
+        case 'wifi':
+            const ssid = document.getElementById('wifi-ssid').value.trim() || 'My_WiFi';
+            const pass = document.getElementById('wifi-password').value;
+            const enc = document.getElementById('wifi-encryption').value;
+            const hidden = document.getElementById('wifi-hidden').checked;
+            return buildWifiPayload({ ssid, password: pass, encryption: enc, hidden });
+        case 'vcard':
+            const name = document.getElementById('vcard-name').value.trim() || '王小明';
+            const title = document.getElementById('vcard-title').value.trim();
+            const org = document.getElementById('vcard-org').value.trim();
+            const phone = document.getElementById('vcard-phone').value.trim();
+            const email = document.getElementById('vcard-email').value.trim();
+            const web = document.getElementById('vcard-url').value.trim();
+            return buildVCard({ name, title, org, phone, email, url: web });
+        case 'email':
+            const to = document.getElementById('email-to').value.trim();
+            const subject = encodeURIComponent(document.getElementById('email-subject').value.trim());
+            const body = encodeURIComponent(document.getElementById('email-body').value.trim());
+            return `mailto:${to}?subject=${subject}&body=${body}`;
+        case 'phone':
+            const tel = document.getElementById('phone-number').value.trim();
+            const sms = document.getElementById('sms-body').value.trim();
+            if (sms) {
+                return `smsto:${tel}:${sms}`;
+            }
+            return `tel:${tel}`;
+        case 'social':
+            const platform = document.getElementById('social-platform').value;
+            const id = document.getElementById('social-id').value.trim();
+            if (!id) return 'https://line.me';
+            if (id.startsWith('http')) return id;
+            if (platform === 'line') return `https://line.me/ti/p/~${id.replace('@','')}`;
+            if (platform === 'instagram') return `https://instagram.com/${id.replace('@','')}`;
+            if (platform === 'facebook') return `https://facebook.com/${id}`;
+            if (platform === 'youtube') return `https://youtube.com/@${id.replace('@','')}`;
+            if (platform === 'github') return `https://github.com/${id}`;
+            return `https://${id}`;
+        case 'maps':
+            const query = encodeURIComponent(document.getElementById('maps-query').value.trim() || '台北101');
+            return `https://www.google.com/maps/search/?api=1&query=${query}`;
+        default:
+            return 'https://example.com';
+    }
+}
+
+function updateQR() {
+    if (!AppState.qrInstance) return;
+
+    const content = getQRContentString();
+    const fgColor = document.getElementById('fg-color').value;
+    const bgColor = document.getElementById('bg-color').value;
+    const margin = parseInt(document.getElementById('qr-margin').value, 10);
+    const errorLevel = document.getElementById('qr-error-level').value;
+    const cornerSquareType = document.getElementById('style-corner-square').value;
+    const cornerDotType = document.getElementById('style-corner-dot').value;
+
+    // Dots Options Setup
+    let dotsOptions = {
+        type: AppState.activeDotsType
+    };
+
+    if (AppState.colorMode === 'single') {
+        dotsOptions.color = fgColor;
+        dotsOptions.gradient = null; // Explicitly remove gradient
+        if (AppState.qrInstance._options.dotsOptions) {
+            delete AppState.qrInstance._options.dotsOptions.gradient;
+        }
+    } else {
+        const c1 = document.getElementById('grad-color-1').value;
+        const c2 = document.getElementById('grad-color-2').value;
+        const rotation = (parseInt(document.getElementById('grad-rotation').value, 10) * Math.PI) / 180;
+        dotsOptions.gradient = {
+            type: AppState.colorMode === 'radial' ? 'radial' : 'linear',
+            rotation: rotation,
+            colorStops: [
+                { offset: 0, color: c1 },
+                { offset: 1, color: c2 }
+            ]
+        };
+    }
+
+    // Corners Setup
+    const isCustomCorners = document.getElementById('custom-corner-colors').checked;
+    const cornerSquareColor = isCustomCorners ? document.getElementById('corner-square-color').value : fgColor;
+    const cornerDotColor = isCustomCorners ? document.getElementById('corner-dot-color').value : fgColor;
+
+    // Logo Setup
+    const logoSize = parseFloat(document.getElementById('logo-size').value);
+    const logoMargin = parseInt(document.getElementById('logo-margin').value, 10);
+
+    const options = {
+        data: toQrData(content),
+        margin: margin,
+        qrOptions: {
+            errorCorrectionLevel: errorLevel
+        },
+        dotsOptions: dotsOptions,
+        backgroundOptions: {
+            color: bgColor
+        },
+        cornersSquareOptions: {
+            type: cornerSquareType,
+            color: cornerSquareColor
+        },
+        cornersDotOptions: {
+            type: cornerDotType,
+            color: cornerDotColor
+        },
+        image: AppState.customLogoData || '',
+        imageOptions: {
+            crossOrigin: 'anonymous',
+            margin: logoMargin,
+            imageSize: logoSize,
+            hideBackgroundDots: true
+        }
+    };
+
+    AppState.qrInstance.update(options);
+}
+
+function setStyleOption(key, val) {
+    if (key === 'dotsType') {
+        AppState.activeDotsType = val;
+        document.querySelectorAll('.dots-btn').forEach(b => {
+            b.classList.remove('active', 'border-brand-500', 'dark:text-white', 'text-brand-600', 'shadow-sm', 'bg-white');
+            b.classList.add('dark:border-slate-800', 'border-slate-200', 'dark:text-slate-400', 'text-slate-600');
+        });
+        const activeBtn = document.querySelector(`.dots-btn[data-val="${val}"]`);
+        if (activeBtn) {
+            activeBtn.classList.remove('dark:border-slate-800', 'border-slate-200', 'dark:text-slate-400', 'text-slate-600');
+            activeBtn.classList.add('active', 'border-brand-500', 'dark:text-white', 'text-brand-600', 'shadow-sm', 'bg-white');
+        }
+    }
+    updateQR();
+}
+
+function toggleColorMode() {
+    AppState.colorMode = document.getElementById('color-mode').value;
+    if (AppState.colorMode === 'single') {
+        document.getElementById('color-single-controls').classList.remove('hidden');
+        document.getElementById('color-gradient-controls').classList.add('hidden');
+    } else {
+        document.getElementById('color-single-controls').classList.add('hidden');
+        document.getElementById('color-gradient-controls').classList.remove('hidden');
+    }
+    updateQR();
+}
+
+function toggleCustomCorners() {
+    const checked = document.getElementById('custom-corner-colors').checked;
+    const box = document.getElementById('custom-corner-box');
+    if (checked) {
+        box.classList.remove('hidden');
+    } else {
+        box.classList.add('hidden');
+    }
+    updateQR();
+}
+
+// Logo Upload & Presets
+function setPresetLogo(name) {
+    if (name === 'none') {
+        removeLogo();
+        return;
+    }
+    AppState.customLogoData = BuiltinLogos[name];
+    document.getElementById('btn-remove-logo').classList.remove('hidden');
+    document.getElementById('logo-settings-box').classList.remove('hidden');
+    document.getElementById('qr-error-level').value = 'H';
+    updateQR();
+    showToast(`已嵌入 ${name.toUpperCase()} 圖示`);
+}
+
+function handleLogoUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+        AppState.customLogoData = evt.target.result;
+        document.getElementById('btn-remove-logo').classList.remove('hidden');
+        document.getElementById('logo-settings-box').classList.remove('hidden');
+        document.getElementById('qr-error-level').value = 'H';
+        updateQR();
+        showToast('Logo 上傳成功！');
+    };
+    reader.readAsDataURL(file);
+}
+
+function removeLogo() {
+    AppState.customLogoData = null;
+    document.getElementById('logo-file-input').value = '';
+    document.getElementById('btn-remove-logo').classList.add('hidden');
+    document.getElementById('logo-settings-box').classList.add('hidden');
+    updateQR();
+    showToast('已移除 Logo');
+}
+
+// Preset Themes
+function applyPreset(preset) {
+    const colorModeSelect = document.getElementById('color-mode');
+    const fg = document.getElementById('fg-color');
+    const bg = document.getElementById('bg-color');
+    const c1 = document.getElementById('grad-color-1');
+    const c2 = document.getElementById('grad-color-2');
+    const customCorners = document.getElementById('custom-corner-colors');
+    const sqCorner = document.getElementById('style-corner-square');
+    const dotCorner = document.getElementById('style-corner-dot');
+
+    customCorners.checked = false;
+    document.getElementById('custom-corner-box').classList.add('hidden');
+    bg.value = '#ffffff';
+
+    switch (preset) {
+        case 'classic':
+            colorModeSelect.value = 'single';
+            fg.value = '#000000';
+            setStyleOption('dotsType', 'square');
+            sqCorner.value = 'square';
+            dotCorner.value = 'square';
+            break;
+        case 'emerald':
+            colorModeSelect.value = 'linear';
+            c1.value = '#10b981';
+            c2.value = '#047857';
+            setStyleOption('dotsType', 'rounded');
+            sqCorner.value = 'extra-rounded';
+            dotCorner.value = 'dot';
+            break;
+        case 'indigo':
+            colorModeSelect.value = 'linear';
+            c1.value = '#6366f1';
+            c2.value = '#a855f7';
+            setStyleOption('dotsType', 'classy-rounded');
+            sqCorner.value = 'extra-rounded';
+            dotCorner.value = 'dot';
+            break;
+        case 'sunset':
+            colorModeSelect.value = 'linear';
+            c1.value = '#f59e0b';
+            c2.value = '#e11d48';
+            setStyleOption('dotsType', 'dots');
+            sqCorner.value = 'dot';
+            dotCorner.value = 'dot';
+            break;
+        case 'cyan':
+            colorModeSelect.value = 'linear';
+            c1.value = '#06b6d4';
+            c2.value = '#2563eb';
+            setStyleOption('dotsType', 'classy');
+            sqCorner.value = 'square';
+            dotCorner.value = 'dot';
+            break;
+        case 'gold':
+            colorModeSelect.value = 'linear';
+            c1.value = '#eab308';
+            c2.value = '#b45309';
+            setStyleOption('dotsType', 'classy-rounded');
+            sqCorner.value = 'extra-rounded';
+            dotCorner.value = 'square';
+            break;
+        case 'dark-neon':
+            colorModeSelect.value = 'single';
+            fg.value = '#a3e635';
+            bg.value = '#090d16';
+            setStyleOption('dotsType', 'dots');
+            sqCorner.value = 'dot';
+            dotCorner.value = 'dot';
+            break;
+        case 'bubblegum':
+            colorModeSelect.value = 'linear';
+            c1.value = '#f472b6';
+            c2.value = '#fb7185';
+            setStyleOption('dotsType', 'extra-rounded');
+            sqCorner.value = 'extra-rounded';
+            dotCorner.value = 'dot';
+            break;
+    }
+
+    toggleColorMode();
+    showToast(`已套用「${preset}」風格`);
+}
+
+// Live input binding
+function setupLiveInputListeners() {
+    const inputs = document.querySelectorAll('#dynamic-inputs input, #dynamic-inputs textarea, #dynamic-inputs select');
+    inputs.forEach(input => {
+        input.addEventListener('input', updateQR);
+        input.addEventListener('change', updateQR);
+    });
+}
+
+function updateSocialHelper() {
+    const platform = document.getElementById('social-platform').value;
+    const label = document.getElementById('social-label');
+    const input = document.getElementById('social-id');
+    if (platform === 'line') {
+        label.textContent = 'LINE 官方帳號 ID / 加好友連結';
+        input.placeholder = '@mylineid 或 https://line.me/...';
+    } else if (platform === 'instagram') {
+        label.textContent = 'Instagram 使用者名稱';
+        input.placeholder = 'my_instagram_id';
+    } else if (platform === 'facebook') {
+        label.textContent = 'Facebook 專頁名稱 / ID';
+        input.placeholder = 'myfanpage';
+    } else if (platform === 'youtube') {
+        label.textContent = 'YouTube 頻道 handle / 連結';
+        input.placeholder = '@MyChannel';
+    } else if (platform === 'github') {
+        label.textContent = 'GitHub 帳號或專案名稱';
+        input.placeholder = 'myusername';
+    }
+    updateQR();
+}
+
+// Short URL Functionality
+function fetchWithTimeout(url, options = {}, ms = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
+// Only services that allow cross-origin calls from a browser (checked 2026-12):
+// TinyURL's API rejects other origins and spoo.me's old /url endpoint is gone.
+const URL_SHORTENERS = [
+    {
+        name: 'is.gd',
+        shorten: async (u) => {
+            const res = await fetchWithTimeout(`https://is.gd/create.php?format=json&url=${encodeURIComponent(u)}`);
+            const d = await res.json();
+            if (d.errormessage) throw new Error(d.errormessage);
+            return d.shorturl;
+        }
+    },
+    {
+        name: 'v.gd',
+        shorten: async (u) => {
+            const res = await fetchWithTimeout(`https://v.gd/create.php?format=json&url=${encodeURIComponent(u)}`);
+            const d = await res.json();
+            if (d.errormessage) throw new Error(d.errormessage);
+            return d.shorturl;
+        }
+    },
+    {
+        name: 'spoo.me',
+        shorten: async (u) => {
+            const res = await fetchWithTimeout('https://spoo.me/api/v1/shorten', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ long_url: u })
+            });
+            const d = await res.json();
+            return d.short_url;
+        }
+    }
+];
+
+async function handleShortenUrl() {
+    const urlInput = document.getElementById('field-url');
+    const longUrl = urlInput.value.trim();
+    const btn = document.getElementById('btn-shorten-url');
+    const resultBox = document.getElementById('short-url-result');
+    const textSpan = document.getElementById('short-url-text');
+
+    if (!/^https?:\/\/[^\s]+\.[^\s]+/i.test(longUrl)) {
+        showToast('請先輸入以 http:// 或 https:// 開頭的完整長網址！');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳ 正在縮短網址中...</span>';
+
+    try {
+        let shortUrl = null;
+        for (const service of URL_SHORTENERS) {
+            try {
+                shortUrl = await service.shorten(longUrl);
+                if (shortUrl && /^https:\/\//.test(shortUrl)) break;
+                shortUrl = null;
+            } catch (e) {
+                console.warn(`Short URL via ${service.name} failed`, e);
+            }
+        }
+
+        if (shortUrl) {
+            urlInput.value = shortUrl;
+            textSpan.textContent = shortUrl;
+            resultBox.classList.remove('hidden');
+            updateQR();
+            saveToHistory('短網址 QR', shortUrl);
+            showToast('🎉 短網址縮短成功！QR Code 已更新');
+        } else {
+            showToast('短網址服務暫時忙碌，已為您保留原網址產生 QR Code');
+        }
+    } catch (err) {
+        console.error(err);
+        showToast('縮短網址發生異常，請確認網路連線');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>⚡ 一鍵縮短網址並產生 QR</span>';
+    }
+}
+
+function copyShortUrl() {
+    const shortUrl = document.getElementById('short-url-text').textContent;
+    navigator.clipboard.writeText(shortUrl);
+    showToast('已複製短網址至剪貼簿！');
+}
+
+// Export QR Downloads
+function downloadCurrentQR() {
+    const size = parseInt(document.getElementById('export-size').value, 10);
+    const format = document.getElementById('export-format').value;
+    const content = getQRContentString();
+
+    const tempQR = new QRCodeStyling({
+        ...AppState.qrInstance._options,
+        width: size,
+        height: size
+    });
+
+    tempQR.download({
+        name: `qrcode_${Date.now()}`,
+        extension: format
+    });
+
+    saveToHistory('產生 QR 碼', content);
+    showToast(`已成功下載 ${size}x${size} ${format.toUpperCase()} 檔案！`);
+}
+
+async function copyQRImageToClipboard() {
+    try {
+        // qr-code-styling's getRawData() keeps returning the first image it rendered,
+        // so render a fresh instance from the current options (same as downloadCurrentQR)
+        const blob = await new QRCodeStyling({ ...AppState.qrInstance._options }).getRawData('png');
+        if (blob && navigator.clipboard && navigator.clipboard.write) {
+            await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': blob })
+            ]);
+            showToast('已將 QR Code 圖片複製到剪貼簿！');
+        } else {
+            showToast('您的瀏覽器不支援直接複製圖片，請使用下載按鈕');
+        }
+    } catch (e) {
+        console.error(e);
+        showToast('複製失敗，請使用下載按鈕');
+    }
+}
+
+// =========================================================================
+// TAB 2: IMAGE TO QR CODE (Cloud Upload Service)
+// =========================================================================
+let selectedImageFile = null;
+
+function handleImageToQRFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    selectedImageFile = file;
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+        document.getElementById('img-upload-placeholder').classList.add('hidden');
+        const previewTag = document.getElementById('img-preview-tag');
+        previewTag.src = evt.target.result;
+        document.getElementById('img-meta-info').textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        document.getElementById('img-selected-preview').classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+}
+
+const IMAGE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+const IMAGE_UPLOAD_EXPIRE_SECONDS = 172800; // 48 hours (tmpfiles.org maximum)
+
+async function uploadImageToCloudAndGenerateQR() {
+    if (!selectedImageFile) {
+        showToast('請先選擇或拖曳一張圖片！');
+        return;
+    }
+
+    const btn = document.getElementById('btn-upload-to-cloud');
+    const status = document.getElementById('img-upload-status');
+    const resultBox = document.getElementById('img-qr-result-box');
+
+    btn.disabled = true;
+    status.classList.remove('hidden');
+    status.textContent = '⏳ 正在上傳至雲端直連圖床中，請稍候...';
+
+    try {
+        if (selectedImageFile.size > IMAGE_UPLOAD_MAX_BYTES) {
+            throw new Error('圖片超過 10MB 上限，請壓縮後再上傳');
+        }
+
+        // tmpfiles.org is the only free, no-login host we found that browsers may call (CORS).
+        // Files are deleted after `expire` seconds; 172800 (48 h) is the longest it allows.
+        let uploadedDirectUrl = null;
+        let lastError = null;
+        for (let attempt = 1; attempt <= 2 && !uploadedDirectUrl; attempt++) {
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedImageFile);
+                formData.append('expire', String(IMAGE_UPLOAD_EXPIRE_SECONDS));
+                const res = await fetch('https://tmpfiles.org/api/v1/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const json = await res.json();
+                if (json.status === 'success' && json.data && json.data.url) {
+                    uploadedDirectUrl = json.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+                } else {
+                    lastError = new Error(json.message || `HTTP ${res.status}`);
+                }
+            } catch (e) {
+                lastError = e;
+                console.warn(`Tmpfiles upload attempt ${attempt} failed`, e);
+            }
+        }
+
+        if (!uploadedDirectUrl) {
+            throw lastError || new Error('上傳失敗');
+        }
+
+        const expiresAt = new Date(Date.now() + IMAGE_UPLOAD_EXPIRE_SECONDS * 1000);
+        const expiresText = expiresAt.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const expireNote = document.getElementById('img-expire-note');
+        if (expireNote) {
+            expireNote.textContent = `⏰ 此為臨時連結，將於 ${expiresText} 自動失效（約 48 小時）。請勿印製或長期張貼；需要長期使用請改用 Google 雲端硬碟分享連結。`;
+        }
+
+        AppState.uploadedImageUrl = uploadedDirectUrl;
+        document.getElementById('img-direct-url').value = uploadedDirectUrl;
+        document.getElementById('img-open-link').href = uploadedDirectUrl;
+
+        const qrWrapper = document.getElementById('img-qr-canvas-wrapper');
+        qrWrapper.innerHTML = '';
+        AppState.imgQRInstance = new QRCodeStyling({
+            width: 220,
+            height: 220,
+            type: 'svg',
+            data: toQrData(uploadedDirectUrl),
+            dotsOptions: {
+                color: '#4f46e5',
+                type: 'rounded'
+            },
+            cornersSquareOptions: {
+                color: '#4338ca',
+                type: 'extra-rounded'
+            },
+            cornersDotOptions: {
+                color: '#4338ca',
+                type: 'dot'
+            },
+            backgroundOptions: {
+                color: '#ffffff'
+            }
+        });
+        AppState.imgQRInstance.append(qrWrapper);
+
+        resultBox.classList.remove('hidden');
+        status.textContent = '✅ 上傳成功！QR Code 已生成（連結 48 小時後失效）';
+        saveToHistory('圖片轉 QR', uploadedDirectUrl);
+        showToast('🎉 圖片上傳成功！已產生專屬 QR Code');
+    } catch (err) {
+        console.error(err);
+        const isNetworkError = !err || err.name === 'TypeError' || err.name === 'AbortError';
+        status.textContent = '❌ 上傳失敗：' + (isNetworkError
+            ? '網路連線失敗或圖片空間暫時無法使用，請稍後再試。'
+            : err.message);
+        showToast('圖片上傳失敗，未產生 QR Code');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function copyImgUrl() {
+    const url = document.getElementById('img-direct-url').value;
+    navigator.clipboard.writeText(url);
+    showToast('已複製圖片直連網址！');
+}
+
+function downloadImgQR() {
+    if (!AppState.imgQRInstance) return;
+    AppState.imgQRInstance.download({
+        name: `image_qr_${Date.now()}`,
+        extension: 'png'
+    });
+    showToast('已下載圖片 QR Code');
+}
+
+// =========================================================================
+// TAB 3: SCANNER & DECODER LOGIC
+// =========================================================================
+function initScannerSettings() {
+    // Restore sound icon state
+    updateSoundUI();
+    
+    // Restore auto open preference
+    const autoOpenCheckbox = document.getElementById('pref-auto-open-url');
+    if (autoOpenCheckbox) {
+        autoOpenCheckbox.checked = AppState.autoOpenUrl;
+    }
+}
+
+function setScannerMode(mode) {
+    const cameraBox = document.getElementById('scanner-camera-box');
+    const fileBox = document.getElementById('scanner-file-box');
+    const btnCam = document.getElementById('btn-scan-camera');
+    const btnFile = document.getElementById('btn-scan-file');
+
+    if (mode === 'camera') {
+        cameraBox.classList.remove('hidden');
+        fileBox.classList.add('hidden');
+        btnCam.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-indigo-600 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2';
+        btnFile.className = 'px-5 py-2.5 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 hover:border-slate-400 dark:text-slate-300 text-slate-700 font-semibold text-sm shadow-sm transition-all flex items-center gap-2';
+        if (!AppState.isCameraRunning) {
+            startCameraScanning();
+        }
+    } else {
+        cameraBox.classList.add('hidden');
+        fileBox.classList.remove('hidden');
+        btnFile.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-indigo-600 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2';
+        btnCam.className = 'px-5 py-2.5 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 hover:border-slate-400 dark:text-slate-300 text-slate-700 font-semibold text-sm shadow-sm transition-all flex items-center gap-2';
+        if (AppState.isCameraRunning) stopCameraScanning();
+    }
+}
+
+async function autoStartCamera() {
+    try {
+        await startCameraScanning();
+    } catch (err) {
+        console.log('Auto-start camera requires user interaction or permission:', err);
+        const subtitle = document.getElementById('camera-inactive-subtitle');
+        if (subtitle) {
+            subtitle.textContent = '首次使用請點擊按鈕開啟相機並允許存取權限';
+        }
+    }
+}
+
+async function toggleCameraScanning() {
+    if (AppState.isCameraRunning) {
+        stopCameraScanning();
+    } else {
+        await startCameraScanning();
+    }
+}
+
+async function startCameraScanning() {
+    const videoElem = document.getElementById('scanner-video');
+    const btnToggle = document.getElementById('btn-toggle-camera');
+    const inactiveView = document.getElementById('camera-inactive-view');
+    const deviceSelect = document.getElementById('camera-device-select');
+    const inactiveSubtitle = document.getElementById('camera-inactive-subtitle');
+
+    try {
+        // Explicit video element setup for mobile browsers
+        videoElem.setAttribute('autoplay', 'true');
+        videoElem.setAttribute('muted', 'true');
+        videoElem.setAttribute('playsinline', 'true');
+        videoElem.setAttribute('webkit-playsinline', 'true');
+        videoElem.muted = true;
+
+        // 1. Determine constraints (specific device ID or facingMode environment)
+        let stream;
+        let constraints;
+
+        if (AppState.selectedDeviceId) {
+            constraints = {
+                audio: false,
+                video: {
+                    deviceId: { exact: AppState.selectedDeviceId },
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                }
+            };
+        } else {
+            constraints = {
+                audio: false,
+                video: {
+                    facingMode: { ideal: AppState.currentFacingMode || "environment" },
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                }
+            };
+        }
+
+        try {
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (errConstraint) {
+            console.warn('Ideal constraints failed, fallback to basic video', errConstraint);
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
+        AppState.cameraStream = stream;
+        videoElem.srcObject = stream;
+        
+        try {
+            await videoElem.play();
+        } catch (e) {
+            console.warn('Video play error:', e);
+        }
+
+        // 2. Continuous autofocus / exposure, then start the decode loop
+        await tuneCameraTrack(stream.getVideoTracks()[0]);
+        startDecoding(stream, videoElem); // not awaited: first run may download the WASM decoder
+
+        inactiveView.classList.add('hidden');
+        btnToggle.textContent = '暫停鏡頭';
+        btnToggle.classList.remove('bg-pink-600', 'hover:bg-pink-500');
+        btnToggle.classList.add('bg-slate-700', 'hover:bg-slate-600');
+        AppState.isCameraRunning = true;
+
+        // 3. Inspect video track capabilities (torch / zoom buttons)
+        updateCameraCapabilityButtons(stream.getVideoTracks()[0]);
+
+        // 4. Populate device select with real device labels now that permission is active
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            const activeTrack = stream.getVideoTracks()[0];
+            const activeSettings = activeTrack ? activeTrack.getSettings() : {};
+
+            deviceSelect.innerHTML = '';
+            videoDevices.forEach((device, index) => {
+                const option = document.createElement('option');
+                option.value = device.deviceId;
+                let label = device.label;
+                if (!label) {
+                    label = index === 0 ? '後置主鏡頭' : `攝影鏡頭 ${index + 1}`;
+                }
+                option.text = label;
+                if (activeSettings.deviceId && device.deviceId === activeSettings.deviceId) {
+                    option.selected = true;
+                    AppState.selectedDeviceId = device.deviceId;
+                }
+                deviceSelect.appendChild(option);
+            });
+        } catch(e) {
+            console.warn('Enumerate devices error:', e);
+        }
+
+        showToast('相機已啟動，將 QR Code 對準框內即可自動掃描');
+    } catch (err) {
+        console.error('Camera scanning error:', err);
+        if (inactiveSubtitle) {
+            if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                inactiveSubtitle.textContent = '⚠️ 相機權限未開啟。請在瀏覽器網址列設定允許相機權限後再試。';
+            } else if (err.name === 'NotFoundError' || err.name === 'OverconstrainedError') {
+                inactiveSubtitle.textContent = '找不到可用的相機裝置。若此裝置沒有鏡頭，請改用「圖片上傳 / 剪貼簿貼上」。';
+            } else {
+                inactiveSubtitle.textContent = '無法存取相機：' + (err.message || '請確認裝置相機運作正常');
+            }
+        }
+        showToast('無法開啟相機：' + (err.message || '請確認授權相機權限'));
+        stopCameraScanning();
+    }
+}
+
+// ===== Scanner engine: native BarcodeDetector → zxing-cpp WASM → ZXing JS (last resort) =====
+const ZXING_WASM_URL = 'vendor/zxing_reader.wasm?v=8451d7fe72';
+const SCAN_FORMATS = ['qr_code', 'data_matrix', 'aztec', 'ean_13', 'ean_8', 'code_128'];
+
+// Libraries that are only needed occasionally are loaded on first use
+// (sw.js still precaches them, so they also work offline).
+const LAZY_SCRIPTS = {
+    zxing: 'vendor/zxing-library.min.js?v=3ede94153f',
+    jszip: 'vendor/jszip.min.js?v=acc7e41455'
+};
+const lazyScriptPromises = {};
+
+function loadScriptOnce(src) {
+    if (!lazyScriptPromises[src]) {
+        lazyScriptPromises[src] = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = () => {
+                delete lazyScriptPromises[src]; // allow a retry once the network is back
+                script.remove();
+                reject(new Error('無法載入 ' + src.split('?')[0]));
+            };
+            document.head.appendChild(script);
+        });
+    }
+    return lazyScriptPromises[src];
+}
+
+// 3. Last-resort decoder: ZXing JS, only when neither native BarcodeDetector nor WASM is usable
+async function getZXingReader() {
+    if (AppState.codeReader) return AppState.codeReader;
+    await loadScriptOnce(LAZY_SCRIPTS.zxing);
+    const hints = new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+        ZXing.BarcodeFormat.QR_CODE,
+        ZXing.BarcodeFormat.DATA_MATRIX,
+        ZXing.BarcodeFormat.AZTEC,
+        ZXing.BarcodeFormat.EAN_13,
+        ZXing.BarcodeFormat.EAN_8,
+        ZXing.BarcodeFormat.CODE_128
+    ]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    AppState.codeReader = new ZXing.BrowserMultiFormatReader(hints);
+    return AppState.codeReader;
+}
+
+async function getBarcodeDetector() {
+    if (AppState.barcodeDetector) return AppState.barcodeDetector;
+
+    // 1. Native BarcodeDetector (Android Chrome: Google ML Kit, same engine family as the system camera)
+    if ('BarcodeDetector' in window) {
+        try {
+            const supported = await window.BarcodeDetector.getSupportedFormats();
+            if (supported && supported.includes('qr_code')) {
+                AppState.barcodeDetector = new window.BarcodeDetector({
+                    formats: SCAN_FORMATS.filter(f => supported.includes(f))
+                });
+                AppState.detectorKind = 'native';
+                return AppState.barcodeDetector;
+            }
+        } catch (e) {
+            console.warn('Native BarcodeDetector unavailable:', e);
+        }
+    }
+
+    // 2. zxing-cpp WebAssembly ponyfill (iOS Safari, Firefox, desktop Chrome on Windows)
+    const api = window.BarcodeDetectionAPI;
+    if (api && api.BarcodeDetector) {
+        try {
+            if (api.prepareZXingModule) {
+                // Load the WASM decoder from this site (cached by sw.js for offline use)
+                // instead of the jsDelivr CDN.
+                await api.prepareZXingModule({
+                    overrides: {
+                        locateFile: (file, prefix) => file.endsWith('.wasm')
+                            ? new URL(ZXING_WASM_URL, location.href).href
+                            : prefix + file
+                    },
+                    fireImmediately: true
+                });
+            }
+            AppState.barcodeDetector = new api.BarcodeDetector({ formats: SCAN_FORMATS });
+            AppState.detectorKind = 'wasm';
+            return AppState.barcodeDetector;
+        } catch (e) {
+            console.warn('WASM BarcodeDetector unavailable:', e);
+        }
+    }
+    return null;
+}
+
+async function startDecoding(stream, videoElem) {
+    const token = ++AppState.scanLoopToken;
+    let detector = null;
+    try {
+        detector = await getBarcodeDetector();
+    } catch (e) {
+        console.warn('Detector init error:', e);
+    }
+    if (token !== AppState.scanLoopToken) return; // camera stopped / switched meanwhile
+
+    if (!detector) {
+        // 3. Last resort: ZXing JS (WASM unavailable / very old browser)
+        AppState.detectorKind = null;
+        let codeReader;
+        try {
+            codeReader = await getZXingReader();
+        } catch (e) {
+            console.warn('ZXing JS load error:', e);
+            showToast('掃描引擎載入失敗，請檢查網路連線後重新開啟相機');
+            return;
+        }
+        if (token !== AppState.scanLoopToken) return;
+        Promise.resolve(codeReader.decodeFromStream(stream, videoElem, (result) => {
+            if (result) onScanResult(result);
+        })).catch(e => console.warn('ZXing stream decode error:', e));
+        return;
+    }
+    runDetectorLoop(detector, videoElem, token);
+}
+
+function runDetectorLoop(detector, videoElem, token) {
+    // Two canvases so we don't reallocate on every frame
+    const fullCanvas = document.createElement('canvas');
+    const cropCanvas = document.createElement('canvas');
+    const fullCtx = fullCanvas.getContext('2d', { willReadFrequently: true });
+    const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+    let pass = 0;
+
+    const tick = async () => {
+        if (token !== AppState.scanLoopToken) return;
+        const vw = videoElem.videoWidth;
+        const vh = videoElem.videoHeight;
+        if (vw && vh && videoElem.readyState >= 2) {
+            try {
+                // Alternate between the whole frame and an enlarged centre crop
+                // (the area inside the on-screen frame), so both large codes and
+                // small / distant table stickers get a good chance.
+                let canvas, ctx, sx = 0, sy = 0, sw = vw, sh = vh, scale = 1;
+                if (pass % 2 === 1) {
+                    const side = Math.round(Math.min(vw, vh) * 0.7);
+                    sx = Math.round((vw - side) / 2);
+                    sy = Math.round((vh - side) / 2);
+                    sw = sh = side;
+                    scale = side < 960 ? 960 / side : 1;
+                    canvas = cropCanvas; ctx = cropCtx;
+                } else {
+                    const longSide = Math.max(vw, vh);
+                    scale = longSide > 1920 ? 1920 / longSide : 1;
+                    canvas = fullCanvas; ctx = fullCtx;
+                }
+                pass++;
+
+                const dw = Math.round(sw * scale);
+                const dh = Math.round(sh * scale);
+                if (canvas.width !== dw || canvas.height !== dh) {
+                    canvas.width = dw;
+                    canvas.height = dh;
+                }
+                ctx.drawImage(videoElem, sx, sy, sw, sh, 0, 0, dw, dh);
+
+                const codes = await detector.detect(canvas);
+                if (token !== AppState.scanLoopToken) return;
+                if (codes && codes.length && codes[0].rawValue) {
+                    onScanResult(codes[0].rawValue);
+                }
+            } catch (e) {
+                // A single failed frame is harmless; keep scanning
+            }
+        }
+        setTimeout(tick, 60);
+    };
+    tick();
+}
+
+async function tuneCameraTrack(track) {
+    if (!track || !track.getCapabilities) return;
+    try {
+        const caps = track.getCapabilities();
+        const adv = {};
+        if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+        if (Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) adv.exposureMode = 'continuous';
+        if (Array.isArray(caps.whiteBalanceMode) && caps.whiteBalanceMode.includes('continuous')) adv.whiteBalanceMode = 'continuous';
+        if (Object.keys(adv).length) {
+            await track.applyConstraints({ advanced: [adv] });
+        }
+    } catch (e) {
+        console.warn('Camera tuning (focus/exposure) not applied:', e);
+    }
+}
+
+function getZoomSteps(caps) {
+    const min = caps.zoom.min || 1;
+    const max = caps.zoom.max || 1;
+    return [1, 2, 3]
+        .map(z => Math.min(Math.max(z, min), max))
+        .filter((z, i, arr) => arr.indexOf(z) === i);
+}
+
+function updateCameraCapabilityButtons(track) {
+    let caps = {};
+    try {
+        caps = (track && track.getCapabilities) ? track.getCapabilities() : {};
+    } catch (e) {}
+
+    const torchBtn = document.getElementById('btn-torch-toggle');
+    if (torchBtn) {
+        AppState.isTorchOn = false;
+        torchBtn.classList.remove('bg-amber-500', 'text-slate-950');
+        torchBtn.classList.add('dark:bg-slate-800', 'bg-slate-100', 'text-slate-700', 'dark:text-slate-300');
+        torchBtn.classList.toggle('hidden', !caps.torch);
+        torchBtn.classList.toggle('flex', !!caps.torch);
+    }
+
+    const zoomBtn = document.getElementById('btn-zoom-toggle');
+    const zoomLabel = document.getElementById('zoom-level-label');
+    const canZoom = !!(caps.zoom && getZoomSteps(caps).length > 1);
+    AppState.zoomLevel = 1;
+    if (zoomLabel) zoomLabel.textContent = '1x';
+    if (zoomBtn) {
+        zoomBtn.classList.toggle('hidden', !canZoom);
+        zoomBtn.classList.toggle('flex', canZoom);
+    }
+}
+
+async function toggleZoom() {
+    if (!AppState.cameraStream) return;
+    const track = AppState.cameraStream.getVideoTracks()[0];
+    if (!track || !track.getCapabilities) return;
+    const caps = track.getCapabilities();
+    if (!caps.zoom) {
+        showToast('此鏡頭不支援數位變焦');
+        return;
+    }
+    const steps = getZoomSteps(caps);
+    const idx = steps.indexOf(AppState.zoomLevel);
+    const next = steps[(idx + 1) % steps.length];
+    try {
+        await track.applyConstraints({ advanced: [{ zoom: next }] });
+        AppState.zoomLevel = next;
+        const zoomLabel = document.getElementById('zoom-level-label');
+        if (zoomLabel) zoomLabel.textContent = (Math.round(next * 10) / 10) + 'x';
+        showToast(`🔍 變焦 ${Math.round(next * 10) / 10}x（QR Code 太小或太近對不到焦時使用）`);
+    } catch (e) {
+        console.warn('Zoom constraint error:', e);
+        showToast('切換變焦失敗');
+    }
+}
+
+async function switchCameraDevice() {
+    if (!AppState.isCameraRunning) return;
+    const videoElem = document.getElementById('scanner-video');
+    const deviceSelect = document.getElementById('camera-device-select');
+    const selectedDeviceId = deviceSelect.value;
+    if (!selectedDeviceId) return;
+
+    AppState.selectedDeviceId = selectedDeviceId;
+
+    try {
+        if (AppState.cameraStream) {
+            AppState.cameraStream.getTracks().forEach(track => track.stop());
+            AppState.cameraStream = null;
+        }
+        if (AppState.codeReader) {
+            AppState.codeReader.reset();
+        }
+
+        videoElem.setAttribute('autoplay', 'true');
+        videoElem.setAttribute('muted', 'true');
+        videoElem.setAttribute('playsinline', 'true');
+        videoElem.setAttribute('webkit-playsinline', 'true');
+        videoElem.muted = true;
+
+        AppState.scanLoopToken++;
+        AppState.zoomLevel = 1;
+        const stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                deviceId: { exact: selectedDeviceId },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+            }
+        });
+
+        AppState.cameraStream = stream;
+        videoElem.srcObject = stream;
+        try {
+            await videoElem.play();
+        } catch(e) {}
+
+        await tuneCameraTrack(stream.getVideoTracks()[0]);
+        startDecoding(stream, videoElem); // not awaited: first run may download the WASM decoder
+
+        // Check torch / zoom for new camera
+        updateCameraCapabilityButtons(stream.getVideoTracks()[0]);
+
+        showToast('已切換攝影鏡頭');
+    } catch (err) {
+        console.error('Switch camera error:', err);
+        showToast('切換鏡頭失敗：' + (err.message || ''));
+    }
+}
+
+async function flipCamera() {
+    const deviceSelect = document.getElementById('camera-device-select');
+    if (deviceSelect && deviceSelect.options.length > 1) {
+        let nextIndex = (deviceSelect.selectedIndex + 1) % deviceSelect.options.length;
+        deviceSelect.selectedIndex = nextIndex;
+        AppState.selectedDeviceId = deviceSelect.value;
+        await switchCameraDevice();
+    } else {
+        AppState.currentFacingMode = (AppState.currentFacingMode === 'user') ? 'environment' : 'user';
+        AppState.selectedDeviceId = null;
+        if (AppState.isCameraRunning) {
+            stopCameraScanning();
+        }
+        await startCameraScanning();
+    }
+}
+
+async function toggleTorch() {
+    if (!AppState.cameraStream) return;
+    const track = AppState.cameraStream.getVideoTracks()[0];
+    if (!track) return;
+    const capabilities = (track.getCapabilities) ? track.getCapabilities() : {};
+    if (!capabilities.torch) {
+        showToast('此鏡頭不支援手電筒補光');
+        return;
+    }
+
+    AppState.isTorchOn = !AppState.isTorchOn;
+    try {
+        await track.applyConstraints({
+            advanced: [{ torch: AppState.isTorchOn }]
+        });
+        const torchBtn = document.getElementById('btn-torch-toggle');
+        if (torchBtn) {
+            if (AppState.isTorchOn) {
+                torchBtn.classList.add('bg-amber-500', 'text-slate-950');
+                torchBtn.classList.remove('dark:bg-slate-800', 'bg-slate-100', 'text-slate-700', 'dark:text-slate-300');
+            } else {
+                torchBtn.classList.remove('bg-amber-500', 'text-slate-950');
+                torchBtn.classList.add('dark:bg-slate-800', 'bg-slate-100', 'text-slate-700', 'dark:text-slate-300');
+            }
+        }
+        showToast(AppState.isTorchOn ? '🔦 補光燈已開啟' : '🔦 補光燈已關閉');
+    } catch (e) {
+        console.warn('Torch constraint error:', e);
+        showToast('切換補光燈失敗');
+    }
+}
+
+function toggleSound() {
+    AppState.soundEnabled = !AppState.soundEnabled;
+    localStorage.setItem('qr_sound_enabled', AppState.soundEnabled);
+    updateSoundUI();
+    if (AppState.soundEnabled) {
+        playBeep();
+        showToast('🔔 掃描提示音已開啟');
+    } else {
+        showToast('🔕 掃描提示音已靜音');
+    }
+}
+
+function updateSoundUI() {
+    const iconOn = document.getElementById('sound-icon-on');
+    const iconOff = document.getElementById('sound-icon-off');
+    if (iconOn && iconOff) {
+        if (AppState.soundEnabled) {
+            iconOn.classList.remove('hidden');
+            iconOff.classList.add('hidden');
+        } else {
+            iconOn.classList.add('hidden');
+            iconOff.classList.remove('hidden');
+        }
+    }
+}
+
+function playBeep() {
+    if (!AppState.soundEnabled) return;
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1400, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.11);
+    } catch(e) {
+        console.warn('Audio beep error:', e);
+    }
+}
+
+function triggerScanVisualEffect() {
+    const frame = document.getElementById('scanner-frame-box');
+    if (frame) {
+        frame.classList.add('scan-success-anim');
+        setTimeout(() => frame.classList.remove('scan-success-anim'), 700);
+    }
+}
+
+function stopCameraScanning() {
+    if (AppState.isTorchOn && AppState.cameraStream) {
+        try {
+            const track = AppState.cameraStream.getVideoTracks()[0];
+            if (track) track.applyConstraints({ advanced: [{ torch: false }] });
+        } catch(e) {}
+        AppState.isTorchOn = false;
+        const torchBtn = document.getElementById('btn-torch-toggle');
+        if (torchBtn) {
+            torchBtn.classList.remove('bg-amber-500', 'text-slate-950');
+            torchBtn.classList.add('dark:bg-slate-800', 'bg-slate-100', 'text-slate-700', 'dark:text-slate-300');
+        }
+    }
+
+    AppState.scanLoopToken++; // stops the BarcodeDetector loop
+    AppState.zoomLevel = 1;
+    const zoomBtn = document.getElementById('btn-zoom-toggle');
+    if (zoomBtn) {
+        zoomBtn.classList.add('hidden');
+        zoomBtn.classList.remove('flex');
+    }
+
+    if (AppState.cameraStream) {
+        AppState.cameraStream.getTracks().forEach(track => track.stop());
+        AppState.cameraStream = null;
+    }
+    if (AppState.codeReader) {
+        AppState.codeReader.reset();
+    }
+    const videoElem = document.getElementById('scanner-video');
+    if (videoElem) {
+        videoElem.srcObject = null;
+    }
+    AppState.isCameraRunning = false;
+    document.getElementById('camera-inactive-view').classList.remove('hidden');
+    const btnToggle = document.getElementById('btn-toggle-camera');
+    btnToggle.textContent = '開啟鏡頭';
+    btnToggle.classList.remove('bg-slate-700', 'hover:bg-slate-600');
+    btnToggle.classList.add('bg-pink-600', 'hover:bg-pink-500');
+}
+
+function onScanResult(result) {
+    if (!result) return;
+    const text = (typeof result === 'string') ? result : result.getText();
+    if (!text) return;
+    const now = Date.now();
+
+    // Prevent spamming history and vibration on every single video frame
+    if (text === AppState.lastScannedText && (now - AppState.lastScannedTime < 3500)) {
+        return;
+    }
+    if (now - AppState.lastScannedTime < 1200) {
+        return;
+    }
+
+    AppState.lastScannedText = text;
+    AppState.lastScannedTime = now;
+    handleScanSuccess(text);
+}
+
+function handleDecodeFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    decodeImageFile(file);
+}
+
+function setupClipboardPasteListener() {
+    window.addEventListener('paste', (e) => {
+        const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+        for (let index in items) {
+            const item = items[index];
+            if (item.kind === 'file' && item.type.includes('image')) {
+                const blob = item.getAsFile();
+                switchTab('scanner');
+                setScannerMode('file');
+                decodeImageFile(blob);
+                showToast('已接收到剪貼簿截圖，正在解碼...');
+                break;
+            }
+        }
+    });
+}
+
+function decodeImageFile(file) {
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        const img = new Image();
+        img.onload = async function() {
+            // Try the stronger detector first (native / zxing-cpp WASM)
+            try {
+                const detector = await getBarcodeDetector();
+                if (detector) {
+                    const codes = await detector.detect(img);
+                    if (codes && codes.length && codes[0].rawValue) {
+                        handleScanSuccess(codes[0].rawValue);
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('BarcodeDetector image decode failed, falling back to ZXing JS:', e);
+            }
+
+            let codeReader;
+            try {
+                codeReader = await getZXingReader();
+            } catch (e) {
+                console.error('ZXing JS load error:', e);
+                showToast('未在此圖片中辨識出 QR Code，請確認圖片清晰度');
+                return;
+            }
+
+            codeReader.decodeFromImage(img)
+                .then(result => {
+                    handleScanSuccess(result.getText());
+                })
+                .catch(err => {
+                    console.error('Decode failed', err);
+                    showToast('未在此圖片中辨識出 QR Code，請確認圖片清晰度');
+                });
+        };
+        img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+// Flags URL tricks commonly used in phishing QR codes
+function inspectScannedUrl(text) {
+    let url;
+    try {
+        url = new URL(text);
+    } catch (e) {
+        return { host: '', warning: '網址格式異常' };
+    }
+    const host = url.hostname;
+    let warning = '';
+    if (url.username || url.password) {
+        warning = '網址含有帳號密碼（@）偽裝';
+    } else if (/(^|\.)xn--/i.test(host)) {
+        warning = '網域使用特殊字元（可能是相似字偽裝）';
+    } else if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[')) {
+        warning = '直接使用 IP 位址而非網域';
+    } else if (url.protocol === 'http:') {
+        warning = '未加密連線（http）';
+    }
+    return { host, warning };
+}
+
+function showDecodedUrlHost(check) {
+    const box = document.getElementById('decoded-url-host-box');
+    if (!box) return;
+    if (!check || !check.host) {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+        return;
+    }
+    document.getElementById('decoded-url-host').textContent = check.host;
+    const warn = document.getElementById('decoded-url-warning');
+    warn.textContent = check.warning ? `⚠️ ${check.warning}` : '';
+    warn.classList.toggle('hidden', !check.warning);
+    box.className = 'px-3.5 py-2.5 rounded-xl text-xs border flex flex-wrap items-center gap-2 ' + (check.warning
+        ? 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
+        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300');
+}
+
+// =========================================================================
+// QR CONTENT FORMATS: escaping for the generator, parsing for the scanner
+// =========================================================================
+
+// qr-code-styling 1.6.0-rc.1 keeps only the low byte of each character
+// (charCode & 0xff), so 中文 and other non-ASCII text produced unreadable QR codes.
+// Hand it the UTF-8 bytes as a "binary string" instead; every decoder reads
+// these as UTF-8. Re-check this if qr-code-styling is upgraded.
+function toQrData(text) {
+    const str = String(text);
+    if (!/[^\x00-\x7f]/.test(str)) return str;
+    let bytes = '';
+    for (const byte of new TextEncoder().encode(str)) {
+        bytes += String.fromCharCode(byte);
+    }
+    return bytes;
+}
+
+// WIFI: / MECARD: / MATMSG: field values must backslash-escape \ ; , " :
+function escapeQrFieldValue(value) {
+    return String(value).replace(/([\\;,":])/g, '\\$1');
+}
+
+// vCard 3.0 text values (RFC 2426 section 5): escape \ , ; and line breaks
+function escapeVCardText(value) {
+    return String(value)
+        .replace(/\\/g, '\\\\')
+        .replace(/\r\n|\r|\n/g, '\\n')
+        .replace(/([,;])/g, '\\$1');
+}
+
+function singleLine(value) {
+    return String(value || '').replace(/[\r\n]+/g, ' ').trim();
+}
+
+function buildWifiPayload({ ssid, password, encryption, hidden }) {
+    let payload = `WIFI:S:${escapeQrFieldValue(ssid)};T:${encryption};`;
+    if (encryption !== 'nopass') {
+        payload += `P:${escapeQrFieldValue(password)};`;
+    }
+    if (hidden) {
+        payload += 'H:true;';
+    }
+    return payload + ';';
+}
+
+function buildVCard({ name, title, org, phone, email, url, phones, emails, urls }) {
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${escapeVCardText(name)};;;;`, `FN:${escapeVCardText(name)}`];
+    if (org) lines.push(`ORG:${escapeVCardText(org)}`);
+    if (title) lines.push(`TITLE:${escapeVCardText(title)}`);
+    for (const tel of (phones || [phone])) if (singleLine(tel)) lines.push(`TEL;TYPE=CELL:${singleLine(tel)}`);
+    for (const mail of (emails || [email])) if (singleLine(mail)) lines.push(`EMAIL;TYPE=INTERNET:${singleLine(mail)}`);
+    for (const link of (urls || [url])) if (singleLine(link)) lines.push(`URL:${singleLine(link)}`);
+    lines.push('END:VCARD');
+    return lines.join('\r\n');
+}
+
+// Split on separators that are not backslash-escaped (escapes are kept)
+function splitUnescaped(str, sep) {
+    const parts = [];
+    let current = '';
+    for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === '\\' && i + 1 < str.length) {
+            current += ch + str[i + 1];
+            i++;
+        } else if (ch === sep) {
+            parts.push(current);
+            current = '';
+        } else {
+            current += ch;
+        }
+    }
+    parts.push(current);
+    return parts;
+}
+
+function unescapeBackslashes(str) {
+    return str.replace(/\\(.)/g, '$1');
+}
+
+// "KEY:value;KEY:value;;" bodies used by WIFI:, MECARD: and MATMSG:
+function parseFieldList(body) {
+    const fields = {};
+    for (const part of splitUnescaped(body, ';')) {
+        const idx = part.indexOf(':');
+        if (idx <= 0) continue;
+        const key = part.slice(0, idx).trim().toUpperCase();
+        let raw = part.slice(idx + 1);
+        // Values that could be mistaken for hex may be wrapped in double quotes
+        if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"') && !raw.endsWith('\\"')) {
+            raw = raw.slice(1, -1);
+        }
+        (fields[key] = fields[key] || []).push(unescapeBackslashes(raw));
+    }
+    return fields;
+}
+
+function safeDecodeURIComponent(str) {
+    try {
+        return decodeURIComponent(str);
+    } catch (e) {
+        return str;
+    }
+}
+
+// Query string without turning "+" into spaces (mailto:/sms: use %20)
+function parseQueryString(query) {
+    const params = {};
+    for (const pair of query.split('&')) {
+        if (!pair) continue;
+        const idx = pair.indexOf('=');
+        const key = safeDecodeURIComponent(idx >= 0 ? pair.slice(0, idx) : pair).toLowerCase();
+        params[key] = safeDecodeURIComponent(idx >= 0 ? pair.slice(idx + 1) : '');
+    }
+    return params;
+}
+
+function decodeQuotedPrintable(str) {
+    const bytes = [];
+    const encoder = new TextEncoder();
+    for (let i = 0; i < str.length; i++) {
+        if (str[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(str.substr(i + 1, 2))) {
+            bytes.push(parseInt(str.substr(i + 1, 2), 16));
+            i += 2;
+        } else {
+            const ch = String.fromCodePoint(str.codePointAt(i));
+            bytes.push(...encoder.encode(ch));
+            i += ch.length - 1;
+        }
+    }
+    return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
+function hasCjk(str) {
+    return /[\u3400-\u9fff\uf900-\ufaff]/.test(str);
+}
+
+// vCard 2.1 / 3.0 / 4.0 → { name, org, title, phones, emails, urls }
+function parseVCard(text) {
+    const lines = [];
+    for (const line of text.split(/\r\n|\r|\n/)) {
+        const last = lines.length - 1;
+        if (last >= 0 && /^[ \t]/.test(line)) {
+            lines[last] += line.slice(1); // RFC line folding
+        } else if (last >= 0 && /=$/.test(lines[last]) && /QUOTED-PRINTABLE/i.test(lines[last])) {
+            lines[last] = lines[last].slice(0, -1) + line; // vCard 2.1 soft line break
+        } else {
+            lines.push(line);
+        }
+    }
+
+    const props = {};
+    for (const line of lines) {
+        const idx = line.indexOf(':');
+        if (idx <= 0) continue;
+        const head = line.slice(0, idx).split(';');
+        const name = head[0].replace(/^item\d+\./i, '').toUpperCase();
+        let value = line.slice(idx + 1);
+        if (head.some(p => /^(ENCODING=)?QUOTED-PRINTABLE$/i.test(p))) {
+            value = decodeQuotedPrintable(value);
+        }
+        (props[name] = props[name] || []).push(value);
+    }
+
+    const textValue = (v) => (v == null ? '' : v.replace(/\\[nN]/g, '\n').replace(/\\(.)/g, '$1').trim());
+    const components = (v) => splitUnescaped(v || '', ';').map(textValue);
+
+    let name = textValue(props.FN && props.FN[0]);
+    if (!name && props.N) {
+        const [family = '', given = ''] = components(props.N[0]);
+        name = hasCjk(family + given) ? family + given : [given, family].filter(Boolean).join(' ');
+    }
+    return {
+        name,
+        org: props.ORG ? components(props.ORG[0]).filter(Boolean).join(' ') : '',
+        title: textValue(props.TITLE && props.TITLE[0]),
+        phones: (props.TEL || []).map(textValue).filter(Boolean),
+        emails: (props.EMAIL || []).map(textValue).filter(Boolean),
+        urls: (props.URL || []).map(textValue).filter(Boolean)
+    };
+}
+
+// MECARD:N:Doe,John;TEL:...;EMAIL:...;; → same shape as parseVCard
+function parseMeCard(body) {
+    const f = parseFieldList(body);
+    const n = (f.N && f.N[0]) || '';
+    const [family = '', given = ''] = n.split(',');
+    const name = given ? (hasCjk(n) ? family + given : `${given} ${family}`) : n;
+    return {
+        name: name.trim(),
+        org: (f.ORG && f.ORG[0]) || '',
+        title: '',
+        phones: f.TEL || [],
+        emails: f.EMAIL || [],
+        urls: f.URL || []
+    };
+}
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function buildSmsHref(number, body) {
+    const num = number.trim();
+    if (!body) return `sms:${num}`;
+    return `sms:${num}${IS_IOS ? '&' : '?'}body=${encodeURIComponent(body)}`;
+}
+
+function buildMailtoHref(to, subject, body) {
+    const query = [];
+    if (subject) query.push(`subject=${encodeURIComponent(subject)}`);
+    if (body) query.push(`body=${encodeURIComponent(body)}`);
+    return `mailto:${to.trim()}${query.length ? '?' + query.join('&') : ''}`;
+}
+
+const WIFI_ENCRYPTION_LABELS = { WPA: 'WPA / WPA2 / WPA3', WPA2: 'WPA2', WPA3: 'WPA3', SAE: 'WPA3', WEP: 'WEP', NOPASS: '無密碼（開放網路）' };
+
+const DECODE_TAG_CLASSES = {
+    url: 'bg-emerald-500/15 text-emerald-500',
+    wifi: 'bg-indigo-500/15 text-indigo-500',
+    tel: 'bg-amber-500/15 text-amber-500',
+    sms: 'bg-amber-500/15 text-amber-500',
+    email: 'bg-rose-500/15 text-rose-500',
+    geo: 'bg-teal-500/15 text-teal-500',
+    contact: 'bg-sky-500/15 text-sky-500',
+    text: 'bg-purple-500/15 text-purple-500'
+};
+
+// Classify a decoded QR string and work out what the result panel shows.
+// Returns { kind, label, action?: { href, text, newTab }, details?: [[label, value]], wifi?, contact?, vcfText? }
+function parseScannedContent(text) {
+    const content = text.trim();
+    const lower = content.toLowerCase();
+
+    if (/^https?:\/\//i.test(content)) {
+        return { kind: 'url', label: '網址 URL', action: { href: content, text: '前往網址', newTab: true } };
+    }
+
+    if (lower.startsWith('wifi:')) {
+        const f = parseFieldList(content.slice(5));
+        const type = ((f.T && f.T[0]) || '').trim().toUpperCase();
+        const password = (f.P && f.P[0]) || '';
+        const encryption = type || (password ? 'WPA' : 'NOPASS');
+        return {
+            kind: 'wifi',
+            label: 'WI-FI',
+            wifi: {
+                ssid: (f.S && f.S[0]) || '',
+                password: encryption === 'NOPASS' ? '' : password,
+                encryption: WIFI_ENCRYPTION_LABELS[encryption] || encryption,
+                hidden: /^true$/i.test((f.H && f.H[0]) || '')
+            }
+        };
+    }
+
+    if (lower.startsWith('tel:')) {
+        const number = content.slice(4).trim();
+        return { kind: 'tel', label: '電話', action: { href: `tel:${number}`, text: '撥打電話' }, details: [['電話號碼', number]] };
+    }
+
+    if (lower.startsWith('smsto:') || lower.startsWith('sms:')) {
+        const isSmsTo = lower.startsWith('smsto:');
+        const rest = content.slice(isSmsTo ? 6 : 4);
+        let number = rest;
+        let body = '';
+        const query = !isSmsTo && rest.match(/^([^?&]*)[?&](.*)$/s);
+        if (query) {
+            number = query[1];
+            body = parseQueryString(query[2]).body || '';
+        } else {
+            const idx = rest.indexOf(':');
+            if (idx >= 0) {
+                number = rest.slice(0, idx);
+                body = rest.slice(idx + 1);
+            }
+        }
+        number = safeDecodeURIComponent(number.trim());
+        const details = [['電話號碼', number]];
+        if (body) details.push(['簡訊內容', body]);
+        return { kind: 'sms', label: '簡訊', action: { href: buildSmsHref(number, body), text: '傳送簡訊' }, details };
+    }
+
+    if (lower.startsWith('mailto:')) {
+        const rest = content.slice(7);
+        const q = rest.indexOf('?');
+        const to = safeDecodeURIComponent(q >= 0 ? rest.slice(0, q) : rest);
+        const params = q >= 0 ? parseQueryString(rest.slice(q + 1)) : {};
+        const details = [['收件人', to]];
+        if (params.subject) details.push(['主旨', params.subject]);
+        if (params.body) details.push(['內容', params.body]);
+        return { kind: 'email', label: 'Email', action: { href: buildMailtoHref(to, params.subject, params.body), text: '寫信' }, details };
+    }
+
+    if (lower.startsWith('matmsg:')) {
+        const f = parseFieldList(content.slice(7));
+        const to = (f.TO && f.TO[0]) || '';
+        const subject = (f.SUB && f.SUB[0]) || '';
+        const body = (f.BODY && f.BODY[0]) || '';
+        const details = [['收件人', to]];
+        if (subject) details.push(['主旨', subject]);
+        if (body) details.push(['內容', body]);
+        return { kind: 'email', label: 'Email', action: { href: buildMailtoHref(to, subject, body), text: '寫信' }, details };
+    }
+
+    if (lower.startsWith('geo:')) {
+        const rest = content.slice(4);
+        const coords = rest.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+        const q = rest.indexOf('?');
+        const label = q >= 0 ? (parseQueryString(rest.slice(q + 1)).q || '') : '';
+        const lat = coords ? parseFloat(coords[1]) : NaN;
+        const lng = coords ? parseFloat(coords[2]) : NaN;
+        const validCoords = coords && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0 && label);
+        if (validCoords || label) {
+            const query = label || `${coords[1]},${coords[2]}`;
+            const details = [];
+            if (validCoords) details.push(['座標', `${coords[1]}, ${coords[2]}`]);
+            if (label) details.push(['地點', label]);
+            return {
+                kind: 'geo',
+                label: '地圖位置',
+                action: { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`, text: '開啟地圖', newTab: true },
+                details
+            };
+        }
+    }
+
+    const isVCard = lower.startsWith('begin:vcard');
+    if (isVCard || lower.startsWith('mecard:')) {
+        const contact = isVCard ? parseVCard(content) : parseMeCard(content.slice(7));
+        const details = [];
+        if (contact.name) details.push(['姓名', contact.name]);
+        if (contact.org) details.push(['公司', contact.org]);
+        if (contact.title) details.push(['職稱', contact.title]);
+        contact.phones.forEach(v => details.push(['電話', v]));
+        contact.emails.forEach(v => details.push(['Email', v]));
+        contact.urls.forEach(v => details.push(['網站', v]));
+        return {
+            kind: 'contact',
+            label: '聯絡人',
+            contact,
+            vcfText: isVCard ? content : buildVCard(contact),
+            action: { text: '加入聯絡人' },
+            details
+        };
+    }
+
+    return { kind: 'text', label: '文字/條碼' };
+}
+
+function vcfFileName(name) {
+    const safe = String(name || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+    return `${safe || 'contact'}.vcf`;
+}
+
+function setDecodedAction(parsed) {
+    const btn = document.getElementById('btn-open-decoded-url');
+    const label = document.getElementById('btn-open-decoded-label');
+    if (AppState.decodedBlobUrl) {
+        URL.revokeObjectURL(AppState.decodedBlobUrl);
+        AppState.decodedBlobUrl = null;
+    }
+    btn.removeAttribute('download');
+
+    const action = parsed.action;
+    if (!action) {
+        btn.classList.add('hidden');
+        btn.classList.remove('flex');
+        btn.href = '#';
+        return;
+    }
+
+    let href = action.href;
+    if (parsed.kind === 'contact') {
+        AppState.decodedBlobUrl = URL.createObjectURL(new Blob([parsed.vcfText], { type: 'text/vcard;charset=utf-8' }));
+        href = AppState.decodedBlobUrl;
+        btn.setAttribute('download', vcfFileName(parsed.contact.name));
+    }
+    btn.href = href;
+    if (action.newTab) {
+        btn.target = '_blank';
+    } else {
+        btn.removeAttribute('target'); // tel:, sms:, mailto: and downloads stay in this tab
+    }
+    if (label) label.textContent = action.text;
+    btn.classList.remove('hidden');
+    btn.classList.add('flex');
+}
+
+function renderDecodedDetails(details) {
+    const box = document.getElementById('decoded-kv-details');
+    const list = document.getElementById('decoded-kv-list');
+    if (!box || !list) return;
+    list.textContent = '';
+    if (!details || details.length === 0) {
+        box.classList.add('hidden');
+        return;
+    }
+    for (const [name, value] of details) {
+        const dt = document.createElement('dt');
+        dt.className = 'font-semibold whitespace-nowrap';
+        dt.textContent = name;
+        const dd = document.createElement('dd');
+        dd.className = 'font-mono text-slate-900 dark:text-white break-all whitespace-pre-wrap';
+        dd.textContent = value;
+        list.append(dt, dd);
+    }
+    box.classList.remove('hidden');
+}
+
+function handleScanSuccess(text) {
+    playBeep();
+    if (navigator.vibrate) {
+        try { navigator.vibrate([60, 40, 60]); } catch(e) {}
+    }
+    triggerScanVisualEffect();
+
+    const resultBox = document.getElementById('decode-result-box');
+    const contentText = document.getElementById('decoded-content-text');
+    const timeBadge = document.getElementById('decode-time-badge');
+    const openLinkBtn = document.getElementById('btn-open-decoded-url');
+    const typeTag = document.getElementById('decode-type-tag');
+    const wifiDetails = document.getElementById('decoded-wifi-details');
+
+    contentText.textContent = text;
+    timeBadge.textContent = new Date().toLocaleTimeString();
+    resultBox.classList.remove('hidden');
+
+    // Detect content type and fill the result panel
+    const parsed = parseScannedContent(text);
+    typeTag.textContent = parsed.label;
+    typeTag.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ' + DECODE_TAG_CLASSES[parsed.kind];
+    setDecodedAction(parsed);
+    renderDecodedDetails(parsed.details);
+
+    if (parsed.kind === 'wifi' && wifiDetails) {
+        const w = parsed.wifi;
+        document.getElementById('wifi-parsed-ssid').textContent = w.ssid;
+        document.getElementById('wifi-parsed-pass').textContent = w.password || '(無密碼)';
+        document.getElementById('wifi-parsed-type').textContent = w.encryption + (w.hidden ? '（隱藏網路）' : '');
+        AppState.parsedWifiPass = w.password;
+        wifiDetails.classList.remove('hidden');
+    } else if (wifiDetails) {
+        wifiDetails.classList.add('hidden');
+    }
+
+    if (parsed.kind === 'url') {
+        const urlCheck = inspectScannedUrl(text);
+        showDecodedUrlHost(urlCheck);
+
+        // Auto open URL if preference is on.
+        // window.open() outside a tap is blocked as a popup on iOS/Android, so navigate
+        // this page instead. Suspicious-looking links are never opened automatically.
+        if (AppState.autoOpenUrl) {
+            if (urlCheck.warning) {
+                showToast('⚠️ 網址可疑，已取消自動前往，請確認網域後再手動開啟');
+            } else {
+                showToast(`🚀 正在前往 ${urlCheck.host} ...`);
+                setTimeout(() => {
+                    stopCameraScanning();
+                    window.location.assign(text);
+                }, 800);
+            }
+        }
+    } else {
+        showDecodedUrlHost(null);
+    }
+
+    saveToHistory('掃描解碼', text);
+    showToast('🎯 成功解碼 QR Code！');
+    resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function copyDecodedText() {
+    const text = document.getElementById('decoded-content-text').textContent;
+    navigator.clipboard.writeText(text);
+    showToast('已複製解碼內容！');
+}
+
+function copyWifiPassword() {
+    if (AppState.parsedWifiPass) {
+        navigator.clipboard.writeText(AppState.parsedWifiPass);
+        showToast('已複製 Wi-Fi 密碼！');
+    } else {
+        showToast('此 Wi-Fi 無密碼');
+    }
+}
+
+function resumeScanningAfterResult() {
+    AppState.lastScannedText = '';
+    AppState.lastScannedTime = 0;
+    const resultBox = document.getElementById('decode-result-box');
+    if (resultBox) resultBox.classList.add('hidden');
+    if (!AppState.isCameraRunning) {
+        startCameraScanning();
+    } else {
+        showToast('繼續掃描中，請對準 QR Code...');
+    }
+}
+
+function toggleAutoOpenPref(e) {
+    AppState.autoOpenUrl = e.target.checked;
+    localStorage.setItem('qr_auto_open', AppState.autoOpenUrl);
+    showToast(AppState.autoOpenUrl ? '已開啟：掃描到網址自動前往' : '已關閉自動前往網址');
+}
+
+function handleViewportClick(e) {
+    if (!AppState.isCameraRunning) {
+        startCameraScanning();
+    }
+}
+
+function sendToGenerator(content) {
+    switchTab('generator');
+    setQRType(content.startsWith('http') ? 'url' : 'text');
+    if (content.startsWith('http')) {
+        document.getElementById('field-url').value = content;
+    } else {
+        document.getElementById('field-text').value = content;
+    }
+    updateQR();
+    showToast('已將內容載入產生器');
+}
+
+// =========================================================================
+// TAB 4: BATCH GENERATOR LOGIC
+// =========================================================================
+function loadBatchSample() {
+    document.getElementById('batch-input-text').value = 
+`https://www.google.com
+https://www.youtube.com
+https://github.com
+WIFI:S:Office_Guest;T:WPA;P:Welcome2026;;
+TEL:+886912345678
+MEMBER-VIP-888999`;
+    showToast('已載入批次範例資料');
+}
+
+async function generateBatchQRCodes() {
+    const text = document.getElementById('batch-input-text').value.trim();
+    if (!text) {
+        showToast('請輸入至少一筆資料！');
+        return;
+    }
+
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const grid = document.getElementById('batch-results-grid');
+    const countSpan = document.getElementById('batch-count');
+    const btnZip = document.getElementById('btn-batch-download-zip');
+
+    grid.innerHTML = '';
+    AppState.batchItems = [];
+    countSpan.textContent = lines.length;
+
+    showToast(`正在批次產生 ${lines.length} 筆 QR Code...`);
+
+    for (let i = 0; i < lines.length; i++) {
+        const itemData = lines[i];
+        const card = document.createElement('div');
+        card.className = 'p-3 dark:bg-slate-900 bg-white rounded-xl border dark:border-slate-800 border-slate-200 flex flex-col items-center justify-between space-y-2 shadow-sm';
+
+        const canvasDiv = document.createElement('div');
+        canvasDiv.className = 'p-2 bg-white rounded-lg shadow-sm border border-slate-100';
+        card.appendChild(canvasDiv);
+
+        const label = document.createElement('span');
+        label.className = 'text-[10px] dark:text-slate-400 text-slate-600 font-mono truncate w-full text-center';
+        label.textContent = itemData;
+        card.appendChild(label);
+
+        const itemQR = new QRCodeStyling({
+            ...AppState.qrInstance._options,
+            width: 140,
+            height: 140,
+            data: toQrData(itemData)
+        });
+
+        itemQR.append(canvasDiv);
+
+        const btnDownloadSingle = document.createElement('button');
+        btnDownloadSingle.className = 'px-2 py-1 dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-300 text-slate-700 text-[10px] font-medium rounded w-full';
+        btnDownloadSingle.textContent = '下載 PNG';
+        btnDownloadSingle.onclick = () => {
+            itemQR.download({ name: `batch_qr_${i + 1}`, extension: 'png' });
+        };
+        card.appendChild(btnDownloadSingle);
+
+        grid.appendChild(card);
+
+        AppState.batchItems.push({
+            data: itemData,
+            instance: itemQR,
+            index: i + 1
+        });
+    }
+
+    btnZip.disabled = false;
+    saveToHistory('批次產生', `${lines.length} 筆 QR Code`);
+    showToast(`🎉 成功完成 ${lines.length} 筆 QR Code 批次產生！`);
+}
+
+async function downloadBatchZip() {
+    if (!AppState.batchItems || AppState.batchItems.length === 0) return;
+    const btn = document.getElementById('btn-batch-download-zip');
+    const prefix = document.getElementById('batch-prefix').value.trim() || 'qrcode';
+    const size = parseInt(document.getElementById('batch-size').value, 10);
+
+    btn.disabled = true;
+    btn.textContent = '⏳ 打包中...';
+
+    try {
+        await loadScriptOnce(LAZY_SCRIPTS.jszip);
+        const zip = new JSZip();
+        const folder = zip.folder(prefix);
+
+        for (let item of AppState.batchItems) {
+            const tempQR = new QRCodeStyling({
+                ...item.instance._options,
+                width: size,
+                height: size
+            });
+            const blob = await tempQR.getRawData('png');
+            folder.file(`${prefix}_${item.index}.png`, blob);
+        }
+
+        const content = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(content);
+        a.download = `${prefix}_batch_${Date.now()}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        showToast('📦 ZIP 壓縮包已開始下載！');
+    } catch (e) {
+        console.error(e);
+        showToast('打包 ZIP 發生錯誤');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '打包下載全部 (ZIP)';
+    }
+}
+
+// =========================================================================
+// TAB 5: HISTORY MANAGEMENT
+// =========================================================================
+function saveToHistory(action, content) {
+    try {
+        let list = JSON.parse(localStorage.getItem('qr_app_history') || '[]');
+        list.unshift({
+            id: Date.now(),
+            action: action,
+            content: content,
+            time: new Date().toLocaleString()
+        });
+        if (list.length > 30) list = list.slice(0, 30);
+        localStorage.setItem('qr_app_history', JSON.stringify(list));
+        renderHistoryList();
+    } catch (e) {
+        console.warn('History localstorage failed', e);
+    }
+}
+
+// Wi-Fi passwords are shown as dots in the history list so they are not exposed
+// at a glance (e.g. when showing the screen to someone). Copy / load keep the original.
+function maskSecretsForDisplay(content) {
+    if (!/^WIFI:/i.test(content)) return content;
+    const fields = splitUnescaped(content.slice(5), ';');
+    const masked = fields.map((f) => (/^P:./i.test(f) ? f.slice(0, 2) + '••••••' : f));
+    return content.slice(0, 5) + masked.join(';');
+}
+
+function renderHistoryList() {
+    const container = document.getElementById('history-list');
+    if (!container) return;
+    let list = [];
+    try {
+        list = JSON.parse(localStorage.getItem('qr_app_history') || '[]');
+        if (!Array.isArray(list)) list = [];
+    } catch (e) {
+        list = [];
+    }
+
+    if (list.length === 0) {
+        container.innerHTML = '<div class="text-center py-12 text-slate-400 text-xs">尚無任何歷史紀錄</div>';
+        return;
+    }
+
+    container.innerHTML = '';
+    list.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'p-3.5 dark:bg-slate-900/80 bg-white rounded-2xl border dark:border-slate-800 border-slate-200 shadow-sm flex items-center justify-between gap-3 text-xs';
+        // Static markup only: history content comes from scanned QR codes and
+        // must never be parsed as HTML (stored XSS). Values are set via textContent.
+        row.innerHTML = `
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                    <span data-role="action" class="px-2 py-0.5 rounded bg-brand-500/20 text-brand-600 dark:text-brand-400 font-semibold text-[10px]"></span>
+                    <span data-role="time" class="dark:text-slate-500 text-slate-400 text-[11px] font-mono"></span>
+                </div>
+                <p data-role="content" class="dark:text-slate-200 text-slate-800 font-mono truncate"></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" data-role="copy" class="px-2.5 py-1.5 dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-300 text-slate-700 rounded-lg">複製</button>
+                <button type="button" data-role="load" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg">載入</button>
+            </div>
+        `;
+        const content = String(item && item.content != null ? item.content : '');
+        row.querySelector('[data-role="action"]').textContent = String(item && item.action || '');
+        row.querySelector('[data-role="time"]').textContent = String(item && item.time || '');
+        row.querySelector('[data-role="content"]').textContent = maskSecretsForDisplay(content);
+        row.querySelector('[data-role="copy"]').addEventListener('click', () => {
+            navigator.clipboard.writeText(content);
+            showToast('已複製內容！');
+        });
+        row.querySelector('[data-role="load"]').addEventListener('click', () => sendToGenerator(content));
+        container.appendChild(row);
+    });
+}
+
+function clearHistory() {
+    if (confirm('確定要清空所有本機歷史紀錄嗎？')) {
+        localStorage.removeItem('qr_app_history');
+        renderHistoryList();
+        showToast('已清空歷史紀錄');
+    }
+}
+
+// Global Toast Notification Helper
+let toastHideTimer = null;
+
+function showToast(msg) {
+    const toast = document.getElementById('toast-msg');
+    const text = document.getElementById('toast-text');
+    text.textContent = msg;
+    toast.classList.remove('translate-y-20', 'opacity-0');
+    toast.classList.add('translate-y-0', 'opacity-100');
+    // Restart the countdown so an earlier toast's timer cannot hide this one early
+    clearTimeout(toastHideTimer);
+    toastHideTimer = setTimeout(() => {
+        toastHideTimer = null;
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+    }, 2500);
+}

@@ -93,7 +93,7 @@
 * **HTML5 / CSS3 / Vanilla JavaScript**（無龐大框架負擔，極致秒開速度）
 * **Tailwind CSS v3**（預先建置為靜態 `assets/tailwind.css`，不再於瀏覽器即時編譯）
 * **QRCodeStyling.js**（高自由度漸層與幾何形狀 QR Code 渲染引擎）
-* **BarcodeDetector API + zxing-cpp WebAssembly**（優先使用手機內建掃描引擎，否則改用 WASM 解碼器；ZXing-JS 作為最後備援）
+* **BarcodeDetector API + zxing-cpp WebAssembly**（優先使用手機內建掃描引擎，否則改用 WASM 解碼器；ZXing-JS 作為最後備援，只在需要時才下載）
 * **JSZip**（前端本地端無伺服器 ZIP 壓縮打包引擎）
 * **Service Worker**（`sw.js`，離線快取與版本更新）
 * 所有函式庫皆自行託管於 `vendor/`，不依賴外部 CDN。
@@ -102,13 +102,14 @@
 
 ### 📦 快速開始與部署
 
-本專案為**純靜態單頁應用 (SPA)**，建置產物（`assets/`、`vendor/`、`sw.js`、`qr_code.html`）已一併提交，部署不需要任何建置步驟：
+本專案為**純靜態單頁應用 (SPA)**，建置產物（`assets/`、`vendor/`、`sw.js`）已一併提交，部署不需要任何建置步驟：
 
 1. **直接開啟**：
    - 下載專案後，直接使用任何瀏覽器（Chrome, Edge, Safari, Firefox）雙擊開啟 `index.html` 即可使用（以檔案方式開啟時沒有離線快取）。
 2. **修改程式後重新建置**（需要 Node.js）：
-   - 只需編輯 `index.html`（`qr_code.html` 會自動同步，請勿手動修改）。
-   - 執行 `npm install`（首次）與 `npm run build`，會重新產生 Tailwind CSS、更新 `vendor/` 函式庫、替資源加上版本雜湊並更新 `sw.js` 快取版本。
+   - 原始碼：`index.html`（頁面結構）、`js/app.js`（程式邏輯）、`css/app.css`（自訂樣式）。
+   - `qr_code.html` 只是轉址到 `index.html` 的小頁面，保留給舊連結使用，不需要修改。
+   - 執行 `npm install`（首次）與 `npm run build`，會重新產生 Tailwind CSS、更新 `vendor/` 函式庫、替資源加上版本雜湊並更新 `sw.js` 快取版本。修改任何原始碼後都要重新建置。
    - ⚠️ 新增或修改 Tailwind class 後**一定要重新建置**，否則新樣式不會出現；提交時請一併提交產生的檔案。
 3. **部署至 GitHub Pages**：
    - 前往 GitHub 專案儲存庫的 **Settings ➔ Pages**。
@@ -163,7 +164,7 @@
 * **Core**: HTML5, Vanilla JavaScript (ES6+)
 * **Styling**: Tailwind CSS v3, pre-built to `assets/tailwind.css`
 * **QR Engine**: QRCodeStyling.js
-* **Decoder**: BarcodeDetector API → zxing-cpp WebAssembly (barcode-detector ponyfill) → @zxing/library fallback
+* **Decoder**: BarcodeDetector API → zxing-cpp WebAssembly (barcode-detector ponyfill) → @zxing/library fallback (loaded only when needed)
 * **Archiver**: JSZip
 * **Offline**: Service worker (`sw.js`); all libraries self-hosted in `vendor/`
 
@@ -172,7 +173,7 @@
 ### 📦 Quick Start & Deployment
 
 1. **Local Usage**: Clone this repository and open `index.html` directly in any web browser.
-2. **After editing**: edit `index.html` only, then run `npm install` (once) and `npm run build`. This rebuilds the Tailwind CSS, refreshes `vendor/`, adds cache-busting hashes, updates `sw.js` and regenerates `qr_code.html`. Commit the generated files too.
+2. **After editing**: the sources are `index.html` (markup), `js/app.js` (app code) and `css/app.css` (custom styles). Run `npm install` (once) and `npm run build` after any change: it rebuilds the Tailwind CSS, refreshes `vendor/`, adds cache-busting hashes and updates `sw.js`. Commit the generated files too. `qr_code.html` is only a redirect to `index.html` for old links.
 3. **GitHub Pages**: Go to **Repository Settings ➔ Pages**, select the `main` branch with `/ (root)`, and click **Save**.
 
 ---

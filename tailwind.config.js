@@ -1,6 +1,6 @@
 /** Tailwind CSS v3 config (moved from the inline Play CDN config in index.html). */
 export default {
-    content: ['./index.html'],
+    content: ['./index.html', './js/**/*.js'],
     darkMode: 'class',
     theme: {
         extend: {

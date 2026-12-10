@@ -1,8 +1,10 @@
 // Build the static site: Tailwind CSS, vendored libraries, cache-busting
-// ?v=<hash> query strings, service-worker precache list, and the
-// qr_code.html copy of index.html.
+// ?v=<hash> query strings and the service-worker precache list.
 //
-// Usage: npm install && npm run build   (run again after editing index.html)
+// Sources you edit: index.html (markup), js/app.js (app code), css/app.css
+// (custom styles). Everything else this script touches is generated.
+//
+// Usage: npm install && npm run build   (run again after editing any source)
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -22,7 +24,18 @@ const VENDOR = [
     ['node_modules/jszip/dist/jszip.min.js', 'vendor/jszip.min.js'],
 ];
 const CSS_OUT = 'assets/tailwind.css';
-const STATIC_FILES = ['manifest.json', 'icon-192.png', 'icon-512.png'];
+const APP_JS = 'js/app.js';
+const APP_CSS = 'css/app.css';
+// Served as-is (no ?v=): precached so the app and old links work offline.
+// qr_code.html is a small hand-written redirect to index.html for old links.
+const STATIC_FILES = [
+    'qr_code.html',
+    'manifest.json',
+    'icon-192.png',
+    'icon-512.png',
+    'icon-maskable-192.png',
+    'icon-maskable-512.png',
+];
 
 const hash = (buf, len = 10) => createHash('sha256').update(buf).digest('hex').slice(0, len);
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -36,7 +49,7 @@ for (const [src, dest] of VENDOR) {
     fs.copyFileSync(r(src), r(dest));
 }
 
-// 2. Tailwind CSS (scans index.html, including class names inside its JS)
+// 2. Tailwind CSS (scans index.html and js/, including class names built in JS)
 fs.mkdirSync(r('assets'), { recursive: true });
 execFileSync(process.execPath, [
     r('node_modules/tailwindcss/lib/cli.js'),
@@ -46,29 +59,43 @@ execFileSync(process.execPath, [
     '--minify',
 ], { stdio: 'inherit', cwd: root });
 
-// 3. ?v=<hash> on every versioned asset referenced from index.html
-const versioned = [CSS_OUT, ...VENDOR.map(([, dest]) => dest)];
-let html = fs.readFileSync(r('index.html'), 'utf8');
-const versionedUrls = [];
-for (const asset of versioned) {
-    const url = `${asset}?v=${hash(fs.readFileSync(r(asset)))}`;
-    const re = new RegExp(`(["'])${escapeRe(asset)}(\\?v=[0-9a-f]+)?(["'])`, 'g');
-    const matches = html.match(re);
-    if (!matches) {
-        throw new Error(`index.html does not reference ${asset}`);
+// 3. ?v=<hash> on every versioned asset. Each asset must be referenced from at
+//    least one of the given files (lazy-loaded libraries only from app.js).
+function versionReferences(assets, files) {
+    const contents = Object.fromEntries(files.map((f) => [f, fs.readFileSync(r(f), 'utf8')]));
+    const urls = [];
+    for (const asset of assets) {
+        const url = `${asset}?v=${hash(fs.readFileSync(r(asset)))}`;
+        const re = new RegExp(`(["'])${escapeRe(asset)}(\\?v=[0-9a-f]+)?(["'])`, 'g');
+        let found = false;
+        for (const f of files) {
+            const next = contents[f].replace(re, `$1${url}$3`);
+            if (next !== contents[f] || re.test(contents[f])) found = true;
+            re.lastIndex = 0;
+            contents[f] = next;
+        }
+        if (!found) {
+            throw new Error(`${files.join(' / ')} do not reference ${asset}`);
+        }
+        urls.push(`./${url}`);
     }
-    html = html.replace(re, `$1${url}$3`);
-    versionedUrls.push(`./${url}`);
+    for (const f of files) {
+        fs.writeFileSync(r(f), contents[f]);
+    }
+    return urls;
 }
-fs.writeFileSync(r('index.html'), html);
 
-// 4. qr_code.html stays an exact copy of index.html (older links point to it)
-fs.writeFileSync(r('qr_code.html'), html);
+const libAssets = [CSS_OUT, ...VENDOR.map(([, dest]) => dest)];
+// Libraries first: app.js embeds their URLs, so its own hash is taken afterwards.
+const versionedUrls = [
+    ...versionReferences(libAssets, ['index.html', APP_JS]),
+    ...versionReferences([APP_CSS, APP_JS], ['index.html']),
+];
 
-// 5. Service worker: precache list + cache version derived from all contents
+// 4. Service worker: precache list + cache version derived from all contents
 const precache = ['./', './index.html', ...STATIC_FILES.map((f) => `./${f}`), ...versionedUrls];
 const versionHash = createHash('sha256');
-for (const file of ['index.html', ...STATIC_FILES, ...versioned]) {
+for (const file of ['index.html', ...STATIC_FILES, ...libAssets, APP_CSS, APP_JS]) {
     versionHash.update(fs.readFileSync(r(file)));
 }
 const cacheVersion = versionHash.digest('hex').slice(0, 12);
@@ -82,4 +109,4 @@ sw = sw.replace(
 fs.writeFileSync(r('sw.js'), sw);
 
 const kb = (f) => (fs.statSync(r(f)).size / 1024).toFixed(1);
-console.log(`\nBuilt ${CSS_OUT} (${kb(CSS_OUT)} KB), ${VENDOR.length} vendor files, sw.js cache ${cacheVersion}`);
+console.log(`\nBuilt ${CSS_OUT} (${kb(CSS_OUT)} KB), ${VENDOR.length} vendor files, ${APP_JS} (${kb(APP_JS)} KB), sw.js cache ${cacheVersion}`);
