@@ -9,24 +9,23 @@ export default {
                 display: ['Outfit', 'Noto Sans TC', 'sans-serif'],
             },
             colors: {
+                // One muted pine green as the only accent; neutrals are Tailwind's warm "stone".
                 brand: {
-                    50: '#eefcf6',
-                    100: '#d6f7e8',
-                    200: '#b0eed3',
-                    300: '#79dfb7',
-                    400: '#3ec797',
-                    500: '#10b981',
-                    600: '#059669',
-                    700: '#047857',
-                    800: '#065f46',
-                    900: '#064e3b',
-                    accent: '#6366f1'
+                    50: '#f2f6f4',
+                    100: '#e1ebe5',
+                    200: '#c3d6cb',
+                    300: '#9bbcaa',
+                    400: '#76a38b',
+                    500: '#56886e',
+                    600: '#416f58',
+                    700: '#335846',
+                    800: '#2a4739',
+                    900: '#223a2f',
+                    950: '#13221b'
                 }
             },
             boxShadow: {
-                'glow-emerald': '0 0 25px -5px rgba(16, 185, 129, 0.35)',
-                'glow-indigo': '0 0 25px -5px rgba(99, 102, 241, 0.35)',
-                'soft-card': '0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02)',
+                'soft-card': '0 1px 2px rgba(28, 25, 23, 0.04), 0 1px 3px rgba(28, 25, 23, 0.06)',
             }
         }
     }

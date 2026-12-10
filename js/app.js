@@ -167,8 +167,8 @@ function switchTab(tabId) {
     AppState.currentTab = tabId;
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.nav-tab').forEach(el => {
-        el.classList.remove('nav-tab-active', 'dark:bg-slate-800', 'bg-white', 'text-slate-900', 'dark:text-white');
-        el.classList.add('nav-tab-inactive', 'dark:text-slate-400', 'text-slate-600');
+        el.classList.remove('nav-tab-active', 'dark:bg-stone-800', 'bg-white', 'text-stone-900', 'dark:text-white');
+        el.classList.add('nav-tab-inactive', 'dark:text-stone-400', 'text-stone-600');
     });
 
     const activeContent = document.getElementById(`tab-${tabId}`);
@@ -176,8 +176,8 @@ function switchTab(tabId) {
 
     if (activeContent) activeContent.classList.add('active');
     if (activeBtn) {
-        activeBtn.classList.remove('nav-tab-inactive', 'dark:text-slate-400', 'text-slate-600');
-        activeBtn.classList.add('nav-tab-active', 'dark:bg-slate-800', 'bg-white', 'text-slate-900', 'dark:text-white');
+        activeBtn.classList.remove('nav-tab-inactive', 'dark:text-stone-400', 'text-stone-600');
+        activeBtn.classList.add('nav-tab-active', 'dark:bg-stone-800', 'bg-white', 'text-stone-900', 'dark:text-white');
         // Scroll into view on mobile so the selected tab is always visible
         activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
@@ -203,13 +203,13 @@ function toggleTheme() {
         html.classList.add('dark');
         moonIcons.forEach(i => i.classList.add('hidden'));
         sunIcons.forEach(i => i.classList.remove('hidden'));
-        showToast('已切換為質感深色模式 🌙');
+        showToast('已切換為深色模式');
     } else {
         html.classList.remove('dark');
         html.classList.add('light');
         sunIcons.forEach(i => i.classList.add('hidden'));
         moonIcons.forEach(i => i.classList.remove('hidden'));
-        showToast('已切換為清新溫柔淺色風格 🌸');
+        showToast('已切換為淺色模式');
     }
 }
 
@@ -260,12 +260,12 @@ function setQRType(type) {
     AppState.currentType = type;
     document.querySelectorAll('.qr-type-btn').forEach(btn => {
         btn.classList.remove('active', 'border-brand-500', 'text-brand-700', 'dark:text-brand-400', 'shadow-sm');
-        btn.classList.add('type-btn-inactive', 'dark:border-slate-800', 'border-slate-200');
+        btn.classList.add('type-btn-inactive', 'dark:border-stone-800', 'border-stone-200');
     });
 
     const activeBtn = document.querySelector(`.qr-type-btn[data-type="${type}"]`);
     if (activeBtn) {
-        activeBtn.classList.remove('type-btn-inactive', 'dark:border-slate-800', 'border-slate-200');
+        activeBtn.classList.remove('type-btn-inactive', 'dark:border-stone-800', 'border-stone-200');
         activeBtn.classList.add('active', 'border-brand-500', 'text-brand-700', 'dark:text-brand-400', 'shadow-sm');
     }
 
@@ -433,8 +433,8 @@ const SCAN_CHECK_MIN_CONTRAST = 0.4;
 const scanCheck = { timer: null, token: 0, state: 'idle' };
 
 const SCAN_CHECK_STYLES = {
-    idle: { icon: '', cls: 'dark:text-slate-400 text-slate-500' },
-    ok: { icon: '✓', cls: 'text-emerald-700 dark:text-emerald-400' },
+    idle: { icon: '', cls: 'dark:text-stone-400 text-stone-500' },
+    ok: { icon: '✓', cls: 'text-brand-700 dark:text-brand-400' },
     caution: { icon: '⚠', cls: 'text-amber-700 dark:text-amber-400' },
     fail: { icon: '✕', cls: 'text-rose-700 dark:text-rose-400 font-semibold' }
 };
@@ -581,11 +581,11 @@ function setStyleOption(key, val) {
         AppState.activeDotsType = val;
         document.querySelectorAll('.dots-btn').forEach(b => {
             b.classList.remove('active', 'border-brand-500', 'dark:text-white', 'text-brand-700', 'shadow-sm', 'bg-white');
-            b.classList.add('dark:border-slate-800', 'border-slate-200', 'dark:text-slate-400', 'text-slate-600');
+            b.classList.add('dark:border-stone-800', 'border-stone-200', 'dark:text-stone-400', 'text-stone-600');
         });
         const activeBtn = document.querySelector(`.dots-btn[data-val="${val}"]`);
         if (activeBtn) {
-            activeBtn.classList.remove('dark:border-slate-800', 'border-slate-200', 'dark:text-slate-400', 'text-slate-600');
+            activeBtn.classList.remove('dark:border-stone-800', 'border-stone-200', 'dark:text-stone-400', 'text-stone-600');
             activeBtn.classList.add('active', 'border-brand-500', 'dark:text-white', 'text-brand-700', 'shadow-sm', 'bg-white');
         }
     }
@@ -828,7 +828,7 @@ async function handleShortenUrl() {
     }
 
     btn.disabled = true;
-    btn.innerHTML = '<span>⏳ 正在縮短網址中...</span>';
+    btn.innerHTML = '<span>正在縮短網址中...</span>';
 
     try {
         let shortUrl = null;
@@ -848,7 +848,7 @@ async function handleShortenUrl() {
             resultBox.classList.remove('hidden');
             updateQR();
             saveToHistory('短網址 QR', shortUrl);
-            showToast('🎉 短網址縮短成功！QR Code 已更新');
+            showToast('短網址縮短成功！QR Code 已更新');
         } else {
             showToast('短網址服務暫時忙碌，已為您保留原網址產生 QR Code');
         }
@@ -857,7 +857,7 @@ async function handleShortenUrl() {
         showToast('縮短網址發生異常，請確認網路連線');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>⚡ 一鍵縮短網址並產生 QR</span>';
+        btn.innerHTML = '<span>一鍵縮短網址並產生 QR</span>';
     }
 }
 
@@ -976,7 +976,7 @@ async function uploadImageToCloudAndGenerateQR() {
 
     btn.disabled = true;
     status.classList.remove('hidden');
-    status.textContent = '⏳ 正在上傳至雲端圖片空間，請稍候...';
+    status.textContent = '正在上傳至雲端圖片空間，請稍候...';
 
     try {
         if (selectedImageFile.size > IMAGE_UPLOAD_MAX_BYTES) {
@@ -1004,15 +1004,15 @@ async function uploadImageToCloudAndGenerateQR() {
             type: 'svg',
             data: toQrData(uploadedUrl),
             dotsOptions: {
-                color: '#4f46e5',
+                color: '#1c1917',
                 type: 'rounded'
             },
             cornersSquareOptions: {
-                color: '#4338ca',
+                color: '#1c1917',
                 type: 'extra-rounded'
             },
             cornersDotOptions: {
-                color: '#4338ca',
+                color: '#1c1917',
                 type: 'dot'
             },
             backgroundOptions: {
@@ -1024,7 +1024,7 @@ async function uploadImageToCloudAndGenerateQR() {
         resultBox.classList.remove('hidden');
         status.textContent = '✅ 上傳成功！QR Code 已生成（連結 48 小時後失效）';
         saveToHistory('圖片轉 QR', uploadedUrl);
-        showToast('🎉 圖片上傳成功！已產生專屬 QR Code');
+        showToast('圖片上傳成功！已產生專屬 QR Code');
     } catch (err) {
         console.error(err);
         const isNetworkError = !err || err.name === 'TypeError' || err.name === 'AbortError';
@@ -1075,16 +1075,16 @@ function setScannerMode(mode) {
     if (mode === 'camera') {
         cameraBox.classList.remove('hidden');
         fileBox.classList.add('hidden');
-        btnCam.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-indigo-600 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2';
-        btnFile.className = 'px-5 py-2.5 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 hover:border-slate-400 dark:text-slate-300 text-slate-700 font-semibold text-sm shadow-sm transition-all flex items-center gap-2';
+        btnCam.className = 'px-5 py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2';
+        btnFile.className = 'px-5 py-2.5 rounded-xl dark:bg-stone-900 bg-white border dark:border-stone-800 border-stone-200 hover:border-stone-400 dark:text-stone-300 text-stone-700 font-semibold text-sm shadow-sm transition-all flex items-center gap-2';
         if (!AppState.isCameraRunning) {
             startCameraScanning();
         }
     } else {
         cameraBox.classList.add('hidden');
         fileBox.classList.remove('hidden');
-        btnFile.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-indigo-600 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2';
-        btnCam.className = 'px-5 py-2.5 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 hover:border-slate-400 dark:text-slate-300 text-slate-700 font-semibold text-sm shadow-sm transition-all flex items-center gap-2';
+        btnFile.className = 'px-5 py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2';
+        btnCam.className = 'px-5 py-2.5 rounded-xl dark:bg-stone-900 bg-white border dark:border-stone-800 border-stone-200 hover:border-stone-400 dark:text-stone-300 text-stone-700 font-semibold text-sm shadow-sm transition-all flex items-center gap-2';
         if (AppState.isCameraRunning) stopCameraScanning();
     }
 }
@@ -1170,8 +1170,8 @@ async function startCameraScanning() {
 
         inactiveView.classList.add('hidden');
         btnToggle.textContent = '暫停鏡頭';
-        btnToggle.classList.remove('bg-pink-600', 'hover:bg-pink-500');
-        btnToggle.classList.add('bg-slate-700', 'hover:bg-slate-600');
+        btnToggle.classList.remove('bg-brand-600', 'hover:bg-brand-500');
+        btnToggle.classList.add('bg-stone-700', 'hover:bg-stone-600');
         AppState.isCameraRunning = true;
 
         // 3. Inspect video track capabilities (torch / zoom buttons)
@@ -1430,8 +1430,8 @@ function updateCameraCapabilityButtons(track) {
     const torchBtn = document.getElementById('btn-torch-toggle');
     if (torchBtn) {
         AppState.isTorchOn = false;
-        torchBtn.classList.remove('bg-amber-500', 'text-slate-950');
-        torchBtn.classList.add('dark:bg-slate-800', 'bg-slate-100', 'text-slate-700', 'dark:text-slate-300');
+        torchBtn.classList.remove('bg-amber-500', 'text-stone-950');
+        torchBtn.classList.add('dark:bg-stone-800', 'bg-stone-100', 'text-stone-700', 'dark:text-stone-300');
         torchBtn.classList.toggle('hidden', !caps.torch);
         torchBtn.classList.toggle('flex', !!caps.torch);
     }
@@ -1464,7 +1464,7 @@ async function toggleZoom() {
         AppState.zoomLevel = next;
         const zoomLabel = document.getElementById('zoom-level-label');
         if (zoomLabel) zoomLabel.textContent = (Math.round(next * 10) / 10) + 'x';
-        showToast(`🔍 變焦 ${Math.round(next * 10) / 10}x（QR Code 太小或太近對不到焦時使用）`);
+        showToast(`變焦 ${Math.round(next * 10) / 10}x（QR Code 太小或太近對不到焦時使用）`);
     } catch (e) {
         console.warn('Zoom constraint error:', e);
         showToast('切換變焦失敗');
@@ -1560,14 +1560,14 @@ async function toggleTorch() {
         const torchBtn = document.getElementById('btn-torch-toggle');
         if (torchBtn) {
             if (AppState.isTorchOn) {
-                torchBtn.classList.add('bg-amber-500', 'text-slate-950');
-                torchBtn.classList.remove('dark:bg-slate-800', 'bg-slate-100', 'text-slate-700', 'dark:text-slate-300');
+                torchBtn.classList.add('bg-amber-500', 'text-stone-950');
+                torchBtn.classList.remove('dark:bg-stone-800', 'bg-stone-100', 'text-stone-700', 'dark:text-stone-300');
             } else {
-                torchBtn.classList.remove('bg-amber-500', 'text-slate-950');
-                torchBtn.classList.add('dark:bg-slate-800', 'bg-slate-100', 'text-slate-700', 'dark:text-slate-300');
+                torchBtn.classList.remove('bg-amber-500', 'text-stone-950');
+                torchBtn.classList.add('dark:bg-stone-800', 'bg-stone-100', 'text-stone-700', 'dark:text-stone-300');
             }
         }
-        showToast(AppState.isTorchOn ? '🔦 補光燈已開啟' : '🔦 補光燈已關閉');
+        showToast(AppState.isTorchOn ? '補光燈已開啟' : '補光燈已關閉');
     } catch (e) {
         console.warn('Torch constraint error:', e);
         showToast('切換補光燈失敗');
@@ -1580,9 +1580,9 @@ function toggleSound() {
     updateSoundUI();
     if (AppState.soundEnabled) {
         playBeep();
-        showToast('🔔 掃描提示音已開啟');
+        showToast('掃描提示音已開啟');
     } else {
-        showToast('🔕 掃描提示音已靜音');
+        showToast('掃描提示音已靜音');
     }
 }
 
@@ -1639,8 +1639,8 @@ function stopCameraScanning() {
         AppState.isTorchOn = false;
         const torchBtn = document.getElementById('btn-torch-toggle');
         if (torchBtn) {
-            torchBtn.classList.remove('bg-amber-500', 'text-slate-950');
-            torchBtn.classList.add('dark:bg-slate-800', 'bg-slate-100', 'text-slate-700', 'dark:text-slate-300');
+            torchBtn.classList.remove('bg-amber-500', 'text-stone-950');
+            torchBtn.classList.add('dark:bg-stone-800', 'bg-stone-100', 'text-stone-700', 'dark:text-stone-300');
         }
     }
 
@@ -1667,8 +1667,8 @@ function stopCameraScanning() {
     document.getElementById('camera-inactive-view').classList.remove('hidden');
     const btnToggle = document.getElementById('btn-toggle-camera');
     btnToggle.textContent = '開啟鏡頭';
-    btnToggle.classList.remove('bg-slate-700', 'hover:bg-slate-600');
-    btnToggle.classList.add('bg-pink-600', 'hover:bg-pink-500');
+    btnToggle.classList.remove('bg-stone-700', 'hover:bg-stone-600');
+    btnToggle.classList.add('bg-brand-600', 'hover:bg-brand-500');
 }
 
 function onScanResult(result) {
@@ -1791,7 +1791,7 @@ function showDecodedUrlHost(check) {
     warn.classList.toggle('hidden', !check.warning);
     box.className = 'px-3.5 py-2.5 rounded-xl text-xs border flex flex-wrap items-center gap-2 ' + (check.warning
         ? 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
-        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300');
+        : 'bg-brand-500/10 border-brand-500/30 text-brand-700 dark:text-brand-300');
 }
 
 // =========================================================================
@@ -2011,16 +2011,8 @@ function buildMailtoHref(to, subject, body) {
 
 const WIFI_ENCRYPTION_LABELS = { WPA: 'WPA / WPA2 / WPA3', WPA2: 'WPA2', WPA3: 'WPA3', SAE: 'WPA3', WEP: 'WEP', NOPASS: '無密碼（開放網路）' };
 
-const DECODE_TAG_CLASSES = {
-    url: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
-    wifi: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400',
-    tel: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-    sms: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-    email: 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
-    geo: 'bg-teal-500/15 text-teal-700 dark:text-teal-400',
-    contact: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
-    text: 'bg-purple-500/15 text-purple-700 dark:text-purple-400'
-};
+// One quiet style for every kind: the label text already says what it is.
+const DECODE_TAG_CLASS = 'bg-stone-500/15 text-stone-700 dark:text-stone-300';
 
 // Classify a decoded QR string and work out what the result panel shows.
 // Returns { kind, label, action?: { href, text, newTab }, details?: [[label, value]], wifi?, contact?, vcfText? }
@@ -2196,7 +2188,7 @@ function renderDecodedDetails(details) {
         dt.className = 'font-semibold whitespace-nowrap';
         dt.textContent = name;
         const dd = document.createElement('dd');
-        dd.className = 'font-mono text-slate-900 dark:text-white break-all whitespace-pre-wrap';
+        dd.className = 'font-mono text-stone-900 dark:text-white break-all whitespace-pre-wrap';
         dd.textContent = value;
         list.append(dt, dd);
     }
@@ -2224,7 +2216,7 @@ function handleScanSuccess(text) {
     // Detect content type and fill the result panel
     const parsed = parseScannedContent(text);
     typeTag.textContent = parsed.label;
-    typeTag.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ' + DECODE_TAG_CLASSES[parsed.kind];
+    typeTag.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ' + DECODE_TAG_CLASS;
     setDecodedAction(parsed);
     renderDecodedDetails(parsed.details);
 
@@ -2250,7 +2242,7 @@ function handleScanSuccess(text) {
             if (urlCheck.warning) {
                 showToast('⚠️ 網址可疑，已取消自動前往，請確認網域後再手動開啟');
             } else {
-                showToast(`🚀 正在前往 ${urlCheck.host} ...`);
+                showToast(`正在前往 ${urlCheck.host} ...`);
                 setTimeout(() => {
                     stopCameraScanning();
                     window.location.assign(text);
@@ -2262,7 +2254,7 @@ function handleScanSuccess(text) {
     }
 
     saveToHistory('掃描解碼', text);
-    showToast('🎯 成功解碼 QR Code！');
+    showToast('成功解碼 QR Code！');
     resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -2352,14 +2344,14 @@ async function generateBatchQRCodes() {
     for (let i = 0; i < lines.length; i++) {
         const itemData = lines[i];
         const card = document.createElement('div');
-        card.className = 'p-3 dark:bg-slate-900 bg-white rounded-xl border dark:border-slate-800 border-slate-200 flex flex-col items-center justify-between space-y-2 shadow-sm';
+        card.className = 'p-3 dark:bg-stone-900 bg-white rounded-xl border dark:border-stone-800 border-stone-200 flex flex-col items-center justify-between space-y-2 shadow-sm';
 
         const canvasDiv = document.createElement('div');
-        canvasDiv.className = 'p-2 bg-white rounded-lg shadow-sm border border-slate-100';
+        canvasDiv.className = 'p-2 bg-white rounded-lg shadow-sm border border-stone-100';
         card.appendChild(canvasDiv);
 
         const label = document.createElement('span');
-        label.className = 'text-[10px] dark:text-slate-400 text-slate-600 font-mono truncate w-full text-center';
+        label.className = 'text-[10px] dark:text-stone-400 text-stone-600 font-mono truncate w-full text-center';
         label.textContent = itemData;
         card.appendChild(label);
 
@@ -2374,7 +2366,7 @@ async function generateBatchQRCodes() {
         itemQR.append(canvasDiv);
 
         const btnDownloadSingle = document.createElement('button');
-        btnDownloadSingle.className = 'px-2 py-1 dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-300 text-slate-700 text-[10px] font-medium rounded w-full';
+        btnDownloadSingle.className = 'px-2 py-1 dark:bg-stone-800 bg-stone-100 hover:bg-stone-200 dark:hover:bg-stone-700 dark:text-stone-300 text-stone-700 text-[10px] font-medium rounded w-full';
         btnDownloadSingle.textContent = '下載 PNG';
         btnDownloadSingle.onclick = () => {
             itemQR.download({ name: `batch_qr_${i + 1}`, extension: 'png' });
@@ -2393,7 +2385,7 @@ async function generateBatchQRCodes() {
 
     btnZip.disabled = false;
     saveToHistory('批次產生', `${lines.length} 筆 QR Code`);
-    showToast(`🎉 成功完成 ${lines.length} 筆 QR Code 批次產生！`);
+    showToast(`成功完成 ${lines.length} 筆 QR Code 批次產生！`);
 }
 
 async function downloadBatchZip() {
@@ -2403,7 +2395,7 @@ async function downloadBatchZip() {
     const size = parseInt(document.getElementById('batch-size').value, 10);
 
     btn.disabled = true;
-    btn.textContent = '⏳ 打包中...';
+    btn.textContent = '打包中...';
 
     try {
         await loadScriptOnce(LAZY_SCRIPTS.jszip);
@@ -2428,7 +2420,7 @@ async function downloadBatchZip() {
         a.click();
         document.body.removeChild(a);
 
-        showToast('📦 ZIP 壓縮包已開始下載！');
+        showToast('ZIP 壓縮包已開始下載！');
     } catch (e) {
         console.error(e);
         showToast('打包 ZIP 發生錯誤');
@@ -2479,27 +2471,27 @@ function renderHistoryList() {
     }
 
     if (list.length === 0) {
-        container.innerHTML = '<div class="text-center py-12 text-slate-500 dark:text-slate-400 text-xs">尚無任何歷史紀錄</div>';
+        container.innerHTML = '<div class="text-center py-12 text-stone-500 dark:text-stone-400 text-xs">尚無任何歷史紀錄</div>';
         return;
     }
 
     container.innerHTML = '';
     list.forEach(item => {
         const row = document.createElement('div');
-        row.className = 'p-3.5 dark:bg-slate-900/80 bg-white rounded-2xl border dark:border-slate-800 border-slate-200 shadow-sm flex items-center justify-between gap-3 text-xs';
+        row.className = 'p-3.5 dark:bg-stone-900/80 bg-white rounded-2xl border dark:border-stone-800 border-stone-200 shadow-sm flex items-center justify-between gap-3 text-xs';
         // Static markup only: history content comes from scanned QR codes and
         // must never be parsed as HTML (stored XSS). Values are set via textContent.
         row.innerHTML = `
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 mb-1">
                     <span data-role="action" class="px-2 py-0.5 rounded bg-brand-500/20 text-brand-700 dark:text-brand-400 font-semibold text-[10px]"></span>
-                    <span data-role="time" class="text-slate-500 dark:text-slate-400 text-[11px] font-mono"></span>
+                    <span data-role="time" class="text-stone-500 dark:text-stone-400 text-[11px] font-mono"></span>
                 </div>
-                <p data-role="content" class="dark:text-slate-200 text-slate-800 font-mono truncate"></p>
+                <p data-role="content" class="dark:text-stone-200 text-stone-800 font-mono truncate"></p>
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" data-role="copy" class="px-2.5 py-1.5 dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-300 text-slate-700 rounded-lg">複製</button>
-                <button type="button" data-role="load" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg">載入</button>
+                <button type="button" data-role="copy" class="px-2.5 py-1.5 dark:bg-stone-800 bg-stone-100 hover:bg-stone-200 dark:hover:bg-stone-700 dark:text-stone-300 text-stone-700 rounded-lg">複製</button>
+                <button type="button" data-role="load" class="px-2.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-lg">載入</button>
             </div>
         `;
         const content = String(item && item.content != null ? item.content : '');

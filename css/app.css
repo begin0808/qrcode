@@ -8,70 +8,33 @@
     background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.3);
+    background: rgba(120, 113, 108, 0.3);
     border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.5);
+    background: rgba(120, 113, 108, 0.5);
 }
 
-/* Glass Panels - Dark Mode */
+/* Cards: solid surfaces with a hairline border (no glass, no tinted columns) */
 html.dark .glass-panel {
-    background: rgba(15, 23, 42, 0.75);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 12px 36px 0 rgba(0, 0, 0, 0.35);
+    background: #1c1917;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
-
-/* Glass Panels - Fresh Soft Gentle Light Mode with Distinct Column Colors */
 html.light .glass-panel {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(226, 232, 240, 0.85);
-    box-shadow: 0 10px 30px -5px rgba(100, 116, 139, 0.08), 0 4px 6px -2px rgba(100, 116, 139, 0.04);
+    background: #ffffff;
+    border: 1px solid #e7e5e4;
+    box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 1px 3px rgba(28, 25, 23, 0.05);
 }
 
-/* Distinct Soft Pastel Column Backgrounds in Light Mode */
-html.light .col-panel-left {
-    background: rgba(236, 253, 245, 0.85) !important; /* Soft Mint Green */
-    border: 1px solid rgba(167, 243, 208, 0.9) !important;
-    box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.07);
-}
-html.light .col-panel-middle {
-    background: rgba(240, 249, 255, 0.90) !important; /* Soft Sky / Ice Blue */
-    border: 1px solid rgba(186, 230, 253, 0.9) !important;
-    box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.07);
-}
-html.light .col-panel-right {
-    background: rgba(250, 245, 255, 0.88) !important; /* Soft Gentle Lavender / Violet */
-    border: 1px solid rgba(233, 213, 255, 0.9) !important;
-    box-shadow: 0 10px 25px -5px rgba(168, 85, 247, 0.07);
-}
-
-/* Dark Mode Column Colors */
-html.dark .col-panel-left {
-    background: rgba(6, 78, 59, 0.25) !important;
-    border: 1px solid rgba(16, 185, 129, 0.25) !important;
-}
-html.dark .col-panel-middle {
-    background: rgba(15, 23, 42, 0.8) !important;
-    border: 1px solid rgba(56, 189, 248, 0.2) !important;
-}
-html.dark .col-panel-right {
-    background: rgba(88, 28, 135, 0.25) !important;
-    border: 1px solid rgba(168, 85, 247, 0.25) !important;
-}
-
-/* Ambient backgrounds */
+/* Page background */
 html.dark body {
-    background-color: #0b0f19;
-    color: #f1f5f9;
+    background-color: #0f0e0d;
+    color: #f5f5f4;
 }
 html.light body {
-    background-color: #f8fafc;
-    color: #334155;
+    background-color: #f5f5f4;
+    color: #44403c;
 }
 
 /* Light mode inputs, selects & form controls */
@@ -81,9 +44,9 @@ html.light input[type="email"],
 html.light input[type="tel"],
 html.light textarea,
 html.light select {
-    background-color: #f1f5f9;
-    border-color: #cbd5e1;
-    color: #1e293b;
+    background-color: #f5f5f4;
+    border-color: #d6d3d1;
+    color: #292524;
 }
 html.light input[type="text"]:focus,
 html.light input[type="url"]:focus,
@@ -92,8 +55,8 @@ html.light input[type="tel"]:focus,
 html.light textarea:focus,
 html.light select:focus {
     background-color: #ffffff;
-    border-color: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    border-color: #416f58;
+    box-shadow: 0 0 0 3px rgba(65, 111, 88, 0.18);
 }
 
 /* Dark mode inputs, selects & form controls.
@@ -103,70 +66,64 @@ html.light select:focus {
 html.dark :where(input:not([type]), input[type="text"], input[type="url"], input[type="email"],
                  input[type="tel"], input[type="password"], input[type="number"], input[type="search"],
                  textarea, select) {
-    background-color: rgba(15, 23, 42, 0.9);
-    color: #f1f5f9;
-    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.22);
+    background-color: rgba(12, 10, 9, 0.6);
+    color: #f5f5f4;
+    box-shadow: inset 0 0 0 1px rgba(168, 162, 158, 0.22);
     color-scheme: dark; /* dark native dropdown list, arrow and scrollbars */
 }
 html.dark :where(input, textarea)::placeholder {
-    color: #64748b;
+    color: #78716c;
     opacity: 1;
 }
 html.dark :where(input:not([type]):focus, input[type="text"]:focus, input[type="url"]:focus,
                  input[type="email"]:focus, input[type="tel"]:focus, input[type="password"]:focus,
                  input[type="number"]:focus, input[type="search"]:focus, textarea:focus, select:focus) {
-    background-color: #0f172a;
-    box-shadow: inset 0 0 0 1px #10b981, 0 0 0 3px rgba(16, 185, 129, 0.25);
+    background-color: #0c0a09;
+    box-shadow: inset 0 0 0 1px #416f58, 0 0 0 3px rgba(118, 163, 139, 0.3);
 }
 html.dark :where(select option, select optgroup) {
-    background-color: #0f172a;
-    color: #f1f5f9;
+    background-color: #0c0a09;
+    color: #f5f5f4;
 }
 
 /* Light mode inner cards & buttons */
 html.light .sub-card {
-    background-color: #f8fafc;
-    border-color: #e2e8f0;
-    color: #334155;
+    background-color: #fafaf9;
+    border-color: #e7e5e4;
+    color: #44403c;
 }
 html.light .type-btn-inactive {
-    background-color: #f8fafc;
-    border-color: #e2e8f0;
-    color: #64748b;
+    background-color: #fafaf9;
+    border-color: #e7e5e4;
+    color: #78716c;
 }
 html.light .type-btn-inactive:hover {
     background-color: #ffffff;
-    color: #0f172a;
-    border-color: #cbd5e1;
+    color: #0c0a09;
+    border-color: #d6d3d1;
 }
 html.light .nav-container {
-    background-color: #f1f5f9;
-    border-color: #e2e8f0;
+    background-color: #f5f5f4;
+    border-color: #e7e5e4;
 }
 html.light .nav-tab-active {
     background-color: #ffffff !important;
-    color: #0f172a !important;
+    color: #0c0a09 !important;
     box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
 html.light .nav-tab-inactive {
-    color: #475569 !important; /* slate-600: 4.5:1 on the grey tab bar */
+    color: #57534e !important; /* stone-600: 4.5:1 on the grey tab bar */
 }
 html.light .nav-tab-inactive:hover {
-    color: #0f172a !important;
+    color: #0c0a09 !important;
 }
 html.light .header-bar {
-    background: rgba(255, 255, 255, 0.88);
-    border-bottom-color: rgba(226, 232, 240, 0.85);
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom-color: #e7e5e4;
 }
 html.light .footer-bar {
-    background: rgba(255, 255, 255, 0.88);
-    border-top-color: rgba(226, 232, 240, 0.85);
-}
-
-.gradient-text {
-    background: linear-gradient(135deg, #10b981 0%, #6366f1 50%, #ec4899 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    background: rgba(255, 255, 255, 0.92);
+    border-top-color: #e7e5e4;
 }
 
 /* Scan laser line animation */
@@ -182,9 +139,9 @@ html.light .footer-bar {
 
 /* Scan success visual flash */
 @keyframes scan-success-pulse {
-    0% { border-color: #10b981; box-shadow: 0 0 30px rgba(16, 185, 129, 0.95), inset 0 0 20px rgba(16, 185, 129, 0.5); }
-    50% { border-color: #10b981; box-shadow: 0 0 25px rgba(16, 185, 129, 0.7); }
-    100% { border-color: rgba(236, 72, 153, 0.8); box-shadow: none; }
+    0% { border-color: #76a38b; box-shadow: 0 0 0 4px rgba(118, 163, 139, 0.45); }
+    50% { border-color: #76a38b; box-shadow: 0 0 0 2px rgba(118, 163, 139, 0.3); }
+    100% { box-shadow: none; }
 }
 .scan-success-anim {
     animation: scan-success-pulse 0.7s cubic-bezier(0.16, 1, 0.3, 1) !important;

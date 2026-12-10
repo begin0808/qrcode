@@ -1,14 +1,15 @@
 {
   "name": "studio0808-qr-toolbox",
   "private": true,
-  "version": "2026.12.10-2",
+  "version": "2026.12.10-3",
   "description": "Studio0808 QR 百寶箱 – static site build (Tailwind CSS, vendored libraries, service worker cache version)",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node tests/run.mjs",
     "version:today": "node scripts/set-version.mjs",
-    "check:services": "node scripts/check-services.mjs"
+    "check:services": "node scripts/check-services.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {
     "@zxing/library": "0.23.0",
