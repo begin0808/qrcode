@@ -33,48 +33,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
-                        display: ['Outfit', 'Noto Sans TC', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eefcf6',
-                            100: '#d6f7e8',
-                            200: '#b0eed3',
-                            300: '#79dfb7',
-                            400: '#3ec797',
-                            500: '#10b981',
-                            600: '#059669',
-                            700: '#047857',
-                            800: '#065f46',
-                            900: '#064e3b',
-                            accent: '#6366f1'
-                        }
-                    },
-                    boxShadow: {
-                        'glow-emerald': '0 0 25px -5px rgba(16, 185, 129, 0.35)',
-                        'glow-indigo': '0 0 25px -5px rgba(99, 102, 241, 0.35)',
-                        'soft-card': '0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02)',
-                    }
-                }
-            }
-        }
-    </script>
-    
     <!-- Core QR Styling, Decoder, and Zip Libraries -->
-    <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
-    <script src="https://unpkg.com/@zxing/library@0.23.0/umd/index.min.js"></script>
+    <!-- Self-hosted copies (see package.json / scripts/build.mjs) so the app works offline via sw.js -->
+    <script defer src="vendor/qr-code-styling.js?v=5b5e816fb9"></script>
+    <script defer src="vendor/zxing-library.min.js?v=3ede94153f"></script>
     <!-- BarcodeDetector ponyfill (zxing-cpp WebAssembly): robust decoder used when the browser has no native BarcodeDetector (e.g. iOS Safari) -->
-    <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.5/dist/iife/ponyfill.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script defer src="vendor/barcode-detector-ponyfill.js?v=0df035ef68"></script>
+    <script defer src="vendor/jszip.min.js?v=acc7e41455"></script>
 
     <style>
         /* Custom scrollbar */
@@ -286,6 +251,9 @@
             transform: scale(1.15);
         }
     </style>
+
+    <!-- Tailwind CSS, pre-built by `npm run build` (placed last, like the former Play CDN injected style) -->
+    <link rel="stylesheet" href="assets/tailwind.css?v=1d13c56557">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-300 antialiased selection:bg-brand-500 selection:text-white">
 
@@ -1557,6 +1525,7 @@
                             </summary>
                             <div class="pt-3 text-xs dark:text-slate-300 text-slate-600 leading-relaxed border-t dark:border-slate-800 border-slate-200 mt-3 space-y-2">
                                 <p><strong>大部分核心功能 100% 支援純離線使用！詳細分類如下：</strong></p>
+                                <p>📌 只要先在有網路時開啟過一次本網站（或加入主畫面），系統就會自動把網頁、函式庫與掃描解碼器存到手機裡；之後在收訊不佳或完全沒有網路的地方（例如餐廳地下室），一樣能直接開啟並掃描。</p>
                                 
                                 <div class="bg-emerald-50/60 dark:bg-slate-900/60 p-3 rounded-xl border border-emerald-200/80 dark:border-slate-800 space-y-1">
                                     <p class="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
@@ -1814,6 +1783,21 @@
                 autoStartCamera();
             }
         });
+
+        // Offline support: cache the app shell, libraries and the WASM decoder (see sw.js)
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').then((registration) => {
+                    // Browsers may postpone their own update check; ask explicitly so a new
+                    // deploy is picked up (and old caches cleared) on this visit, and again
+                    // whenever an installed PWA comes back to the foreground.
+                    registration.update().catch(() => {});
+                    document.addEventListener('visibilitychange', () => {
+                        if (!document.hidden) registration.update().catch(() => {});
+                    });
+                }).catch(err => console.warn('Service worker registration failed:', err));
+            });
+        }
 
         // Handle page visibility change (pause camera when tab is hidden to save power/privacy)
         document.addEventListener('visibilitychange', () => {
@@ -2720,6 +2704,7 @@
         }
 
         // ===== Scanner engine: native BarcodeDetector → zxing-cpp WASM → ZXing JS (last resort) =====
+        const ZXING_WASM_URL = 'vendor/zxing_reader.wasm?v=8451d7fe72';
         const SCAN_FORMATS = ['qr_code', 'data_matrix', 'aztec', 'ean_13', 'ean_8', 'code_128'];
 
         async function getBarcodeDetector() {
@@ -2746,7 +2731,16 @@
             if (api && api.BarcodeDetector) {
                 try {
                     if (api.prepareZXingModule) {
-                        await api.prepareZXingModule({ fireImmediately: true });
+                        // Load the WASM decoder from this site (cached by sw.js for offline use)
+                        // instead of the jsDelivr CDN.
+                        await api.prepareZXingModule({
+                            overrides: {
+                                locateFile: (file, prefix) => file.endsWith('.wasm')
+                                    ? new URL(ZXING_WASM_URL, location.href).href
+                                    : prefix + file
+                            },
+                            fireImmediately: true
+                        });
                     }
                     AppState.barcodeDetector = new api.BarcodeDetector({ formats: SCAN_FORMATS });
                     AppState.detectorKind = 'wasm';

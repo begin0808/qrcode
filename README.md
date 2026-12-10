@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/Version-1.0.0-emerald?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
-  <img src="https://img.shields.io/badge/Offline-100%25%20Client--Side-green?style=for-the-badge" alt="Offline Ready">
+  <img src="https://img.shields.io/badge/Offline-PWA%20Ready-green?style=for-the-badge" alt="Offline Ready">
 </p>
 
 <p align="center">
@@ -81,26 +81,35 @@
 * **100% 純前端本地端計算**：
   * QR Code 產生、美化渲染、解碼掃描、批次 ZIP 打包與歷史紀錄均在您個人的瀏覽器內部以 JavaScript 與 Canvas 運算完成。
   * 任何資料（包含 Wi-Fi 密碼、名片聯絡電話、文字備忘）絕不會上傳至任何後端資料庫，保障個人與企業隱私。
+  * 例外：只有在您主動使用「⚡ 智慧縮短網址」（is.gd / v.gd / spoo.me）或「圖片轉 QR Code」（tmpfiles.org，48 小時後刪除）時，才會把該網址或圖片送到對應的第三方服務。
+* **離線可用 (PWA)**：
+  * 首次開啟後，Service Worker 會快取整個網頁、函式庫與掃描用的 WASM 解碼器；之後在收訊不佳或完全沒有網路時，掃描、產生、批次與解碼功能仍可正常使用（短網址與圖片上傳需連網）。
 
 ---
 
 ### 🛠️ 使用技術
 
 * **HTML5 / CSS3 / Vanilla JavaScript**（無龐大框架負擔，極致秒開速度）
-* **Tailwind CSS**（現代化 UI 元件與柔和毛玻璃主題設計）
+* **Tailwind CSS v3**（預先建置為靜態 `assets/tailwind.css`，不再於瀏覽器即時編譯）
 * **QRCodeStyling.js**（高自由度漸層與幾何形狀 QR Code 渲染引擎）
-* **ZXing-JS / Library**（多格式條碼與 QR Code 機器視覺解碼庫）
+* **BarcodeDetector API + zxing-cpp WebAssembly**（優先使用手機內建掃描引擎，否則改用 WASM 解碼器；ZXing-JS 作為最後備援）
 * **JSZip**（前端本地端無伺服器 ZIP 壓縮打包引擎）
+* **Service Worker**（`sw.js`，離線快取與版本更新）
+* 所有函式庫皆自行託管於 `vendor/`，不依賴外部 CDN。
 
 ---
 
 ### 📦 快速開始與部署
 
-本專案為**零依賴純靜態單頁應用 (SPA)**：
+本專案為**純靜態單頁應用 (SPA)**，建置產物（`assets/`、`vendor/`、`sw.js`、`qr_code.html`）已一併提交，部署不需要任何建置步驟：
 
 1. **直接開啟**：
-   - 下載專案後，直接使用任何瀏覽器（Chrome, Edge, Safari, Firefox）雙擊開啟 `index.html` 即可使用。
-2. **部署至 GitHub Pages**：
+   - 下載專案後，直接使用任何瀏覽器（Chrome, Edge, Safari, Firefox）雙擊開啟 `index.html` 即可使用（以檔案方式開啟時沒有離線快取）。
+2. **修改程式後重新建置**（需要 Node.js）：
+   - 只需編輯 `index.html`（`qr_code.html` 會自動同步，請勿手動修改）。
+   - 執行 `npm install`（首次）與 `npm run build`，會重新產生 Tailwind CSS、更新 `vendor/` 函式庫、替資源加上版本雜湊並更新 `sw.js` 快取版本。
+   - ⚠️ 新增或修改 Tailwind class 後**一定要重新建置**，否則新樣式不會出現；提交時請一併提交產生的檔案。
+3. **部署至 GitHub Pages**：
    - 前往 GitHub 專案儲存庫的 **Settings ➔ Pages**。
    - 在 **Build and deployment / Branch** 選擇 `main` 分支與 `/ (root)` 目錄，點擊 **Save** 即可發布！
 
@@ -143,24 +152,27 @@
 
 * **100% Client-Side Architecture**:
   * All QR generations, gradient rendering, decoding, and ZIP archiving are calculated locally within the user's browser.
-  * Zero tracking, zero telemetry, and zero data sent to external servers for core operations.
+  * Zero tracking, zero telemetry, and zero data sent to external servers for core operations. Only the optional URL shortener (is.gd / v.gd / spoo.me) and image-to-QR upload (tmpfiles.org, deleted after 48 h) contact third-party services.
+* **Works offline (PWA)**: after the first visit, a service worker caches the page, libraries and the WASM decoder, so scanning and generating work with poor or no signal.
 
 ---
 
 ### 🛠️ Tech Stack
 
 * **Core**: HTML5, Vanilla JavaScript (ES6+)
-* **Styling**: Tailwind CSS & Glassmorphism design tokens
+* **Styling**: Tailwind CSS v3, pre-built to `assets/tailwind.css`
 * **QR Engine**: QRCodeStyling.js
-* **Decoder**: @zxing/library
+* **Decoder**: BarcodeDetector API → zxing-cpp WebAssembly (barcode-detector ponyfill) → @zxing/library fallback
 * **Archiver**: JSZip
+* **Offline**: Service worker (`sw.js`); all libraries self-hosted in `vendor/`
 
 ---
 
 ### 📦 Quick Start & Deployment
 
 1. **Local Usage**: Clone this repository and open `index.html` directly in any web browser.
-2. **GitHub Pages**: Go to **Repository Settings ➔ Pages**, select the `main` branch with `/ (root)`, and click **Save**.
+2. **After editing**: edit `index.html` only, then run `npm install` (once) and `npm run build`. This rebuilds the Tailwind CSS, refreshes `vendor/`, adds cache-busting hashes, updates `sw.js` and regenerates `qr_code.html`. Commit the generated files too.
+3. **GitHub Pages**: Go to **Repository Settings ➔ Pages**, select the `main` branch with `/ (root)`, and click **Save**.
 
 ---
 
