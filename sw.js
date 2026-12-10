@@ -12,7 +12,7 @@
  *
  * CACHE_VERSION and PRECACHE_URLS are rewritten by `npm run build`.
  */
-const CACHE_VERSION = '2851896c48fb';
+const CACHE_VERSION = '048d3e94acf6';
 // @precache-start
 const PRECACHE_URLS = [
     './',
