@@ -1,7 +1,7 @@
 # Studio0808 QR 百寶箱 (All-in-One QR Code Toolkit)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20261210-emerald?style=for-the-badge" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20261210--2-emerald?style=for-the-badge" alt="Version"></a>
   <a href="https://github.com/begin0808/qrcode/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/begin0808/qrcode/test.yml?branch=main&label=Tests&style=for-the-badge" alt="Tests"></a>
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
@@ -54,7 +54,7 @@
    - 整合**智慧短網址服務**，一鍵將落落長網址轉為超短連結，使 QR Code 點陣更稀疏、掃碼辨識更靈敏迅速。
 
 3. **🖼️ 圖片一鍵轉 QR Code（免登入臨時圖片空間）**：
-   - 拖曳或上傳活動照片、臨時公告（支援 PNG, JPG, WebP, GIF），自動取得直連網址並轉換成專屬 QR Code。
+   - 拖曳或上傳活動照片、臨時公告（支援 PNG, JPG, WebP, GIF），自動取得圖片網址並轉換成專屬 QR Code。
    - 圖片存放於 tmpfiles.org，**連結 48 小時後失效**；需要印製或長期使用（如菜單、海報），請改用 Google 雲端硬碟分享連結搭配【網址】產生 QR Code。
 
 4. **📷 相機即時掃描與圖片/截圖解碼**：
@@ -83,6 +83,7 @@
 * **100% 純前端本地端計算**：
   * QR Code 產生、美化渲染、解碼掃描、批次 ZIP 打包與歷史紀錄均在您個人的瀏覽器內部以 JavaScript 與 Canvas 運算完成。
   * 任何資料（包含 Wi-Fi 密碼、名片聯絡電話、文字備忘）絕不會上傳至任何後端資料庫，保障個人與企業隱私。
+  * 頁面設有內容安全政策（CSP），只允許連線到下列服務。
   * 例外：只有在您主動使用「⚡ 智慧縮短網址」（is.gd / v.gd / spoo.me）或「圖片轉 QR Code」（tmpfiles.org，48 小時後刪除）時，才會把該網址或圖片送到對應的第三方服務。
 * **離線可用 (PWA)**：
   * 首次開啟後，Service Worker 會快取整個網頁、函式庫與掃描用的 WASM 解碼器；之後在收訊不佳或完全沒有網路時，掃描、產生、批次與解碼功能仍可正常使用（短網址與圖片上傳需連網）。
@@ -116,6 +117,8 @@
    - 執行 `npm test`，會用無介面的 Chrome 實際操作網站：產生並解碼各種 QR Code、相機掃描（以影片模擬鏡頭）、下載、離線使用、版本更新等，約 2–3 分鐘。
    - 只跑部分測試：`npm test -- 掃描檢查`（名稱含該文字的測試）。
    - 每次推送到 GitHub，[GitHub Actions](https://github.com/begin0808/qrcode/actions/workflows/test.yml) 也會自動執行，並檢查建置產物是否已更新。
+   - 測試也包含無障礙檢查（axe-core，WCAG 2.1 AA）：每個分頁與主要狀態，在淺色、深色、電腦與手機寬度各檢查一次。
+   - **外部服務檢查**：`npm run check:services` 會在正式網站上實際呼叫短網址（is.gd、v.gd、spoo.me）與圖片空間（tmpfiles.org），確認仍然可用（加上 `-- --local` 則檢查本機版本）。[GitHub Actions](https://github.com/begin0808/qrcode/actions/workflows/services.yml) 每週一自動執行一次，失敗時會開 issue 通知。若專案 60 天沒有任何 commit，GitHub 會暫停排程，需要到 Actions 頁面重新啟用。
 4. **發布新版本**（版本號＝發布日期，例如 `v20261210`）：
    - 執行 `npm run version:today`，把版本設為今天（同一天第二次發布會變成 `v20261210-2`）。
    - 執行 `npm run build`（網站「使用手冊」頁底與 README 徽章的版本號會自動更新），並在 `CHANGELOG.md` 寫下這次的更新內容。
@@ -143,7 +146,7 @@
   * Supports URL, Plain Text, Wi-Fi Setup, vCard (Contact), Email, Phone/SMS, Social Links, and Google Maps location.
   * Built-in one-click URL shortener to reduce QR density for faster scanning.
 * **🖼️ Image-to-QR Cloud Hosting**:
-  * Upload posters, menus, or photos to get instant direct links and auto-generate QR codes.
+  * Upload posters, menus, or photos to get an instant shareable link and auto-generate QR codes.
 * **📷 Real-time Camera Scanner & Clipboard Decoder**:
   * Live camera stream QR scanning with front/rear camera switching.
   * Image file decoding & instant clipboard (<kbd>Ctrl + V</kbd>) screenshot decoding powered by ZXing.
@@ -183,7 +186,7 @@
 
 1. **Local Usage**: Clone this repository and open `index.html` directly in any web browser.
 2. **After editing**: the sources are `index.html` (markup), `js/app.js` (app code) and `css/app.css` (custom styles). Run `npm install` (once) and `npm run build` after any change: it rebuilds the Tailwind CSS, refreshes `vendor/`, adds cache-busting hashes and updates `sw.js`. Commit the generated files too. `qr_code.html` is only a redirect to `index.html` for old links.
-3. **Tests**: `npm test` drives the real site in headless Chrome (generate and decode QR codes, fake-camera scanning, downloads, offline use, updates). Needs Google Chrome (or `CHROME_PATH`). GitHub Actions runs it on every push and also checks that the build output is committed.
+3. **Tests**: `npm test` drives the real site in headless Chrome (generate and decode QR codes, fake-camera scanning, downloads, offline use, updates, an axe-core accessibility audit and the Content-Security-Policy). Needs Google Chrome (or `CHROME_PATH`). GitHub Actions runs it on every push and also checks that the build output is committed. `npm run check:services` checks that the outside services (is.gd, v.gd, spoo.me, tmpfiles.org) still work from the live site; a weekly workflow runs it and opens an issue on failure.
 4. **Releases**: versions are release dates (`v20261210`, a second release that day is `v20261210-2`). Run `npm run version:today`, then `npm run build`, add a `CHANGELOG.md` entry, commit, and tag (`git tag -a v20261210 -m "v20261210"`).
 5. **GitHub Pages**: Go to **Repository Settings ➔ Pages**, select the `main` branch with `/ (root)`, and click **Save**.
 

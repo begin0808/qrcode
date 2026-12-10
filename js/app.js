@@ -1,9 +1,12 @@
+const QR_PREVIEW_SIZE = 300;
+
 // Global Application State
 const AppState = {
     currentTab: 'scanner', // Default to Scanner as requested by user
     qrContent: '', // content of the QR code currently shown in the generator (for the scan check)
     currentType: 'url',
     qrInstance: null,
+    qrOptions: null, // full options of the QR code shown in the generator (see buildQrOptions)
     imgQRInstance: null,
     customLogoData: null,
     activeDotsType: 'square',
@@ -38,6 +41,77 @@ const BuiltinLogos = {
     youtube: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23FF0000' d='M43.2 13.6a5.5 5.5 0 00-3.9-3.9C35.8 8.6 24 8.6 24 8.6s-11.8 0-15.3 1.1A5.5 5.5 0 004.8 13.6 57.6 57.6 0 003.8 24c0 3.5.3 7 1 10.4a5.5 5.5 0 003.9 3.9c3.5 1.1 15.3 1.1 15.3 1.1s11.8 0 15.3-1.1a5.5 5.5 0 003.9-3.9c.7-3.4 1-6.9 1-10.4 0-3.5-.3-7-1-10.4z'/%3E%3Cpath fill='%23fff' d='M19.5 30.5l11-6.5-11-6.5v13z'/%3E%3C/svg%3E",
     github: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%2324292e' d='M24 4C12.95 4 4 12.95 4 24c0 8.84 5.73 16.34 13.68 18.99 1 .18 1.36-.43 1.36-.96 0-.47-.02-1.73-.03-3.39-5.56 1.21-6.74-2.68-6.74-2.68-.91-2.31-2.22-2.93-2.22-2.93-1.81-1.24.14-1.22.14-1.22 2 .14 3.06 2.06 3.06 2.06 1.78 3.05 4.67 2.17 5.81 1.66.18-1.29.7-2.17 1.27-2.67-4.44-.5-9.11-2.22-9.11-9.88 0-2.18.78-3.97 2.06-5.37-.21-.51-.89-2.54.2-5.3 0 0 1.68-.54 5.5 2.05A19.14 19.14 0 0124 16.3c1.7.01 3.42.23 5.02.68 3.82-2.59 5.49-2.05 5.49-2.05 1.1 2.76.42 4.79.21 5.3 1.29 1.4 2.05 3.19 2.05 5.37 0 7.68-4.68 9.37-9.14 9.86.72.62 1.37 1.84 1.37 3.71 0 2.68-.02 4.84-.02 5.5 0 .54.36 1.16 1.37.96C38.28 40.33 44 32.83 44 24c0-11.05-8.95-20-20-20z'/%3E%3C/svg%3E"
 };
+
+// ===== UI actions =====
+// Elements declare what they do with data-click / data-change / data-input="<action>"
+// (plus an optional data-arg). One delegated listener per event type replaces the old
+// inline onclick="" attributes, so the page can run under a Content-Security-Policy
+// that forbids inline script. Only the innermost element with the attribute runs.
+const UI_ACTIONS = {
+    // navigation & theme
+    switchTab: (tab) => switchTab(tab),
+    toggleTheme: () => toggleTheme(),
+    // generator
+    setQRType: (type) => setQRType(type),
+    updateQR: () => updateQR(),
+    clearUrlField: () => {
+        document.getElementById('field-url').value = '';
+        updateQR();
+    },
+    updateSocialHelper: () => updateSocialHelper(),
+    handleShortenUrl: () => handleShortenUrl(),
+    copyShortUrl: () => copyShortUrl(),
+    applyPreset: (preset) => applyPreset(preset),
+    setDotsType: (type) => setStyleOption('dotsType', type),
+    toggleColorMode: () => toggleColorMode(),
+    toggleCustomCorners: () => toggleCustomCorners(),
+    setPresetLogo: (name) => setPresetLogo(name),
+    handleLogoUpload: (arg, event) => handleLogoUpload(event),
+    removeLogo: () => removeLogo(),
+    downloadCurrentQR: () => downloadCurrentQR(),
+    copyQRImageToClipboard: () => copyQRImageToClipboard(),
+    // image → QR
+    handleImageToQRFile: (arg, event) => handleImageToQRFile(event),
+    uploadImageToCloudAndGenerateQR: () => uploadImageToCloudAndGenerateQR(),
+    copyImgUrl: () => copyImgUrl(),
+    downloadImgQR: () => downloadImgQR(),
+    sendImageUrlToGenerator: () => sendToGenerator(document.getElementById('img-direct-url').value),
+    // scanner
+    setScannerMode: (mode) => setScannerMode(mode),
+    handleViewportClick: (arg, event) => handleViewportClick(event),
+    startCameraScanning: () => startCameraScanning(),
+    toggleCameraScanning: () => toggleCameraScanning(),
+    flipCamera: () => flipCamera(),
+    toggleTorch: () => toggleTorch(),
+    toggleZoom: () => toggleZoom(),
+    toggleSound: () => toggleSound(),
+    switchCameraDevice: () => switchCameraDevice(),
+    toggleAutoOpenPref: (arg, event) => toggleAutoOpenPref(event),
+    handleDecodeFile: (arg, event) => handleDecodeFile(event),
+    copyWifiPassword: () => copyWifiPassword(),
+    copyDecodedText: () => copyDecodedText(),
+    sendDecodedToGenerator: () => sendToGenerator(document.getElementById('decoded-content-text').textContent),
+    resumeScanningAfterResult: () => resumeScanningAfterResult(),
+    // batch & history
+    loadBatchSample: () => loadBatchSample(),
+    generateBatchQRCodes: () => generateBatchQRCodes(),
+    downloadBatchZip: () => downloadBatchZip(),
+    clearHistory: () => clearHistory()
+};
+
+['click', 'change', 'input'].forEach((type) => {
+    document.addEventListener(type, (event) => {
+        const el = event.target instanceof Element ? event.target.closest(`[data-${type}]`) : null;
+        if (!el) return;
+        const name = el.getAttribute(`data-${type}`);
+        const action = UI_ACTIONS[name];
+        if (!action) {
+            console.warn('Unknown UI action:', name);
+            return;
+        }
+        action(el.dataset.arg, event, el);
+    });
+});
 
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
@@ -185,14 +259,14 @@ function initQRGenerator() {
 function setQRType(type) {
     AppState.currentType = type;
     document.querySelectorAll('.qr-type-btn').forEach(btn => {
-        btn.classList.remove('active', 'border-brand-500', 'text-brand-500', 'shadow-sm');
+        btn.classList.remove('active', 'border-brand-500', 'text-brand-700', 'dark:text-brand-400', 'shadow-sm');
         btn.classList.add('type-btn-inactive', 'dark:border-slate-800', 'border-slate-200');
     });
 
     const activeBtn = document.querySelector(`.qr-type-btn[data-type="${type}"]`);
     if (activeBtn) {
         activeBtn.classList.remove('type-btn-inactive', 'dark:border-slate-800', 'border-slate-200');
-        activeBtn.classList.add('active', 'border-brand-500', 'text-brand-500', 'shadow-sm');
+        activeBtn.classList.add('active', 'border-brand-500', 'text-brand-700', 'dark:text-brand-400', 'shadow-sm');
     }
 
     document.querySelectorAll('.type-input-form').forEach(f => f.classList.add('hidden'));
@@ -255,10 +329,10 @@ function getQRContentString() {
     }
 }
 
-function updateQR() {
-    if (!AppState.qrInstance) return;
-
-    const content = getQRContentString();
+// Complete qr-code-styling options for the current form. Exports, clipboard copies,
+// batch items and the scan check all start from these (AppState.qrOptions), so the
+// app never reads the library's private _options.
+function buildQrOptions(content) {
     const fgColor = document.getElementById('fg-color').value;
     const bgColor = document.getElementById('bg-color').value;
     const margin = parseInt(document.getElementById('qr-margin').value, 10);
@@ -266,18 +340,15 @@ function updateQR() {
     const cornerSquareType = document.getElementById('style-corner-square').value;
     const cornerDotType = document.getElementById('style-corner-dot').value;
 
-    // Dots Options Setup
-    let dotsOptions = {
-        type: AppState.activeDotsType
+    // Dots: `gradient: undefined` (not just leaving it out) clears a previous
+    // gradient when the options are merged into the existing preview instance.
+    const dotsOptions = {
+        type: AppState.activeDotsType,
+        color: fgColor,
+        gradient: undefined
     };
 
-    if (AppState.colorMode === 'single') {
-        dotsOptions.color = fgColor;
-        dotsOptions.gradient = null; // Explicitly remove gradient
-        if (AppState.qrInstance._options.dotsOptions) {
-            delete AppState.qrInstance._options.dotsOptions.gradient;
-        }
-    } else {
+    if (AppState.colorMode !== 'single') {
         const c1 = document.getElementById('grad-color-1').value;
         const c2 = document.getElementById('grad-color-2').value;
         const rotation = (parseInt(document.getElementById('grad-rotation').value, 10) * Math.PI) / 180;
@@ -300,7 +371,10 @@ function updateQR() {
     const logoSize = parseFloat(document.getElementById('logo-size').value);
     const logoMargin = parseInt(document.getElementById('logo-margin').value, 10);
 
-    const options = {
+    return {
+        width: QR_PREVIEW_SIZE,
+        height: QR_PREVIEW_SIZE,
+        type: 'svg',
         data: toQrData(content),
         margin: margin,
         qrOptions: {
@@ -326,7 +400,13 @@ function updateQR() {
             hideBackgroundDots: true
         }
     };
+}
 
+function updateQR() {
+    if (!AppState.qrInstance) return;
+
+    const content = getQRContentString();
+    const options = buildQrOptions(content);
     try {
         AppState.qrInstance.update(options);
     } catch (e) {
@@ -340,6 +420,7 @@ function updateQR() {
         return;
     }
     AppState.qrContent = content;
+    AppState.qrOptions = options;
     scheduleScanCheck();
 }
 
@@ -400,7 +481,7 @@ function scheduleScanCheck() {
 }
 
 async function runScanCheck(token) {
-    const options = AppState.qrInstance && AppState.qrInstance._options;
+    const options = AppState.qrOptions;
     const expected = AppState.qrContent;
     if (!options || !expected) return setScanCheckStatus('idle');
 
@@ -499,13 +580,13 @@ function setStyleOption(key, val) {
     if (key === 'dotsType') {
         AppState.activeDotsType = val;
         document.querySelectorAll('.dots-btn').forEach(b => {
-            b.classList.remove('active', 'border-brand-500', 'dark:text-white', 'text-brand-600', 'shadow-sm', 'bg-white');
+            b.classList.remove('active', 'border-brand-500', 'dark:text-white', 'text-brand-700', 'shadow-sm', 'bg-white');
             b.classList.add('dark:border-slate-800', 'border-slate-200', 'dark:text-slate-400', 'text-slate-600');
         });
         const activeBtn = document.querySelector(`.dots-btn[data-val="${val}"]`);
         if (activeBtn) {
             activeBtn.classList.remove('dark:border-slate-800', 'border-slate-200', 'dark:text-slate-400', 'text-slate-600');
-            activeBtn.classList.add('active', 'border-brand-500', 'dark:text-white', 'text-brand-600', 'shadow-sm', 'bg-white');
+            activeBtn.classList.add('active', 'border-brand-500', 'dark:text-white', 'text-brand-700', 'shadow-sm', 'bg-white');
         }
     }
     updateQR();
@@ -794,7 +875,7 @@ function downloadCurrentQR() {
     const content = getQRContentString();
 
     const tempQR = new QRCodeStyling({
-        ...AppState.qrInstance._options,
+        ...AppState.qrOptions,
         width: size,
         height: size
     });
@@ -813,7 +894,7 @@ async function copyQRImageToClipboard() {
     try {
         // qr-code-styling's getRawData() keeps returning the first image it rendered,
         // so render a fresh instance from the current options (same as downloadCurrentQR)
-        const blob = await new QRCodeStyling({ ...AppState.qrInstance._options }).getRawData('png');
+        const blob = await new QRCodeStyling({ ...AppState.qrOptions }).getRawData('png');
         if (blob && navigator.clipboard && navigator.clipboard.write) {
             await navigator.clipboard.write([
                 new ClipboardItem({ 'image/png': blob })
@@ -852,6 +933,37 @@ function handleImageToQRFile(e) {
 const IMAGE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 const IMAGE_UPLOAD_EXPIRE_SECONDS = 172800; // 48 hours (tmpfiles.org maximum)
 
+// Uploads a file to tmpfiles.org and returns the link to share.
+// tmpfiles.org is the only free, no-login host we found that browsers may call (CORS).
+// Files are deleted after `expireSeconds`; 172800 (48 h) is the longest it allows.
+// The returned URL is the file's page, which shows the image and a download button.
+// (Since 2026-12 the old ".../dl/<id>/<name>" form only redirects to that page, and the
+// real direct links on it are signed and expire within minutes, so they cannot go in a QR.)
+// Also called by scripts/check-services.mjs, which watches that the service still works.
+async function uploadImageToTmpfiles(file, expireSeconds = IMAGE_UPLOAD_EXPIRE_SECONDS) {
+    let lastError = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('expire', String(expireSeconds));
+            const res = await fetchWithTimeout('https://tmpfiles.org/api/v1/upload', {
+                method: 'POST',
+                body: formData
+            }, 30000);
+            const json = await res.json();
+            if (json.status === 'success' && json.data && json.data.url) {
+                return json.data.url;
+            }
+            lastError = new Error(json.message || `HTTP ${res.status}`);
+        } catch (e) {
+            lastError = e;
+            console.warn(`Tmpfiles upload attempt ${attempt} failed`, e);
+        }
+    }
+    throw lastError || new Error('上傳失敗');
+}
+
 async function uploadImageToCloudAndGenerateQR() {
     if (!selectedImageFile) {
         showToast('請先選擇或拖曳一張圖片！');
@@ -864,41 +976,14 @@ async function uploadImageToCloudAndGenerateQR() {
 
     btn.disabled = true;
     status.classList.remove('hidden');
-    status.textContent = '⏳ 正在上傳至雲端直連圖床中，請稍候...';
+    status.textContent = '⏳ 正在上傳至雲端圖片空間，請稍候...';
 
     try {
         if (selectedImageFile.size > IMAGE_UPLOAD_MAX_BYTES) {
             throw new Error('圖片超過 10MB 上限，請壓縮後再上傳');
         }
 
-        // tmpfiles.org is the only free, no-login host we found that browsers may call (CORS).
-        // Files are deleted after `expire` seconds; 172800 (48 h) is the longest it allows.
-        let uploadedDirectUrl = null;
-        let lastError = null;
-        for (let attempt = 1; attempt <= 2 && !uploadedDirectUrl; attempt++) {
-            try {
-                const formData = new FormData();
-                formData.append('file', selectedImageFile);
-                formData.append('expire', String(IMAGE_UPLOAD_EXPIRE_SECONDS));
-                const res = await fetch('https://tmpfiles.org/api/v1/upload', {
-                    method: 'POST',
-                    body: formData
-                });
-                const json = await res.json();
-                if (json.status === 'success' && json.data && json.data.url) {
-                    uploadedDirectUrl = json.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
-                } else {
-                    lastError = new Error(json.message || `HTTP ${res.status}`);
-                }
-            } catch (e) {
-                lastError = e;
-                console.warn(`Tmpfiles upload attempt ${attempt} failed`, e);
-            }
-        }
-
-        if (!uploadedDirectUrl) {
-            throw lastError || new Error('上傳失敗');
-        }
+        const uploadedUrl = await uploadImageToTmpfiles(selectedImageFile);
 
         const expiresAt = new Date(Date.now() + IMAGE_UPLOAD_EXPIRE_SECONDS * 1000);
         const expiresText = expiresAt.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -907,9 +992,9 @@ async function uploadImageToCloudAndGenerateQR() {
             expireNote.textContent = `⏰ 此為臨時連結，將於 ${expiresText} 自動失效（約 48 小時）。請勿印製或長期張貼；需要長期使用請改用 Google 雲端硬碟分享連結。`;
         }
 
-        AppState.uploadedImageUrl = uploadedDirectUrl;
-        document.getElementById('img-direct-url').value = uploadedDirectUrl;
-        document.getElementById('img-open-link').href = uploadedDirectUrl;
+        AppState.uploadedImageUrl = uploadedUrl;
+        document.getElementById('img-direct-url').value = uploadedUrl;
+        document.getElementById('img-open-link').href = uploadedUrl;
 
         const qrWrapper = document.getElementById('img-qr-canvas-wrapper');
         qrWrapper.innerHTML = '';
@@ -917,7 +1002,7 @@ async function uploadImageToCloudAndGenerateQR() {
             width: 220,
             height: 220,
             type: 'svg',
-            data: toQrData(uploadedDirectUrl),
+            data: toQrData(uploadedUrl),
             dotsOptions: {
                 color: '#4f46e5',
                 type: 'rounded'
@@ -938,7 +1023,7 @@ async function uploadImageToCloudAndGenerateQR() {
 
         resultBox.classList.remove('hidden');
         status.textContent = '✅ 上傳成功！QR Code 已生成（連結 48 小時後失效）';
-        saveToHistory('圖片轉 QR', uploadedDirectUrl);
+        saveToHistory('圖片轉 QR', uploadedUrl);
         showToast('🎉 圖片上傳成功！已產生專屬 QR Code');
     } catch (err) {
         console.error(err);
@@ -955,7 +1040,7 @@ async function uploadImageToCloudAndGenerateQR() {
 function copyImgUrl() {
     const url = document.getElementById('img-direct-url').value;
     navigator.clipboard.writeText(url);
-    showToast('已複製圖片直連網址！');
+    showToast('已複製圖片網址！');
 }
 
 function downloadImgQR() {
@@ -1927,14 +2012,14 @@ function buildMailtoHref(to, subject, body) {
 const WIFI_ENCRYPTION_LABELS = { WPA: 'WPA / WPA2 / WPA3', WPA2: 'WPA2', WPA3: 'WPA3', SAE: 'WPA3', WEP: 'WEP', NOPASS: '無密碼（開放網路）' };
 
 const DECODE_TAG_CLASSES = {
-    url: 'bg-emerald-500/15 text-emerald-500',
-    wifi: 'bg-indigo-500/15 text-indigo-500',
-    tel: 'bg-amber-500/15 text-amber-500',
-    sms: 'bg-amber-500/15 text-amber-500',
-    email: 'bg-rose-500/15 text-rose-500',
-    geo: 'bg-teal-500/15 text-teal-500',
-    contact: 'bg-sky-500/15 text-sky-500',
-    text: 'bg-purple-500/15 text-purple-500'
+    url: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+    wifi: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400',
+    tel: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    sms: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    email: 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
+    geo: 'bg-teal-500/15 text-teal-700 dark:text-teal-400',
+    contact: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
+    text: 'bg-purple-500/15 text-purple-700 dark:text-purple-400'
 };
 
 // Classify a decoded QR string and work out what the result panel shows.
@@ -2278,12 +2363,13 @@ async function generateBatchQRCodes() {
         label.textContent = itemData;
         card.appendChild(label);
 
-        const itemQR = new QRCodeStyling({
-            ...AppState.qrInstance._options,
+        const itemOptions = {
+            ...AppState.qrOptions,
             width: 140,
             height: 140,
             data: toQrData(itemData)
-        });
+        };
+        const itemQR = new QRCodeStyling(itemOptions);
 
         itemQR.append(canvasDiv);
 
@@ -2299,6 +2385,7 @@ async function generateBatchQRCodes() {
 
         AppState.batchItems.push({
             data: itemData,
+            options: itemOptions,
             instance: itemQR,
             index: i + 1
         });
@@ -2325,7 +2412,7 @@ async function downloadBatchZip() {
 
         for (let item of AppState.batchItems) {
             const tempQR = new QRCodeStyling({
-                ...item.instance._options,
+                ...item.options,
                 width: size,
                 height: size
             });
@@ -2392,7 +2479,7 @@ function renderHistoryList() {
     }
 
     if (list.length === 0) {
-        container.innerHTML = '<div class="text-center py-12 text-slate-400 text-xs">尚無任何歷史紀錄</div>';
+        container.innerHTML = '<div class="text-center py-12 text-slate-500 dark:text-slate-400 text-xs">尚無任何歷史紀錄</div>';
         return;
     }
 
@@ -2405,8 +2492,8 @@ function renderHistoryList() {
         row.innerHTML = `
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 mb-1">
-                    <span data-role="action" class="px-2 py-0.5 rounded bg-brand-500/20 text-brand-600 dark:text-brand-400 font-semibold text-[10px]"></span>
-                    <span data-role="time" class="dark:text-slate-500 text-slate-400 text-[11px] font-mono"></span>
+                    <span data-role="action" class="px-2 py-0.5 rounded bg-brand-500/20 text-brand-700 dark:text-brand-400 font-semibold text-[10px]"></span>
+                    <span data-role="time" class="text-slate-500 dark:text-slate-400 text-[11px] font-mono"></span>
                 </div>
                 <p data-role="content" class="dark:text-slate-200 text-slate-800 font-mono truncate"></p>
             </div>

@@ -7,14 +7,13 @@ import { captureDownloads, decodeFileInPage, openApp, test, waitForFiles } from 
 
 // Fill the generator form, render it, and decode the real generator output
 async function generateAndDecode(page, fill) {
-    return page.evaluate(async (fillSource) => {
-        switchTab('generator');
-        new Function(fillSource)();
+    await page.evaluate(() => switchTab('generator'));
+    await page.evaluate(fill);
+    return page.evaluate(async () => {
         updateQR();
         await __t.wait(200);
-        const content = getQRContentString();
-        return { content, decoded: await __t.decodeOptions() };
-    }, `(${fill})()`);
+        return { content: getQRContentString(), decoded: await __t.decodeOptions() };
+    });
 }
 
 test('Wi-Fi：特殊字元正確跳脫，產生後解碼再解析可完整還原', async ({ browser, server }) => {
@@ -344,7 +343,7 @@ test('配色：先套「暗黑螢光」再套「泡泡糖」，定位角恢復�
             switchTab('generator');
             applyPreset('dark-neon');
             applyPreset('bubblegum');
-            const o = AppState.qrInstance._options;
+            const o = AppState.qrOptions;
             return [o.cornersSquareOptions.color, o.cornersDotOptions.color, o.backgroundOptions.color];
         });
         assert.deepEqual(corners, ['#000000', '#000000', '#ffffff']);

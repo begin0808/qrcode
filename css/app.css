@@ -149,7 +149,7 @@ html.light .nav-tab-active {
     box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
 html.light .nav-tab-inactive {
-    color: #64748b !important;
+    color: #475569 !important; /* slate-600: 4.5:1 on the grey tab bar */
 }
 html.light .nav-tab-inactive:hover {
     color: #0f172a !important;

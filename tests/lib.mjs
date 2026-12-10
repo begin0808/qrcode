@@ -134,6 +134,13 @@ export async function openApp(browser, baseUrl, { path: urlPath = '/', camera = 
     if (viewport) await page.setViewport(viewport);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    // Anything blocked by the Content-Security-Policy counts as an error too
+    await page.exposeFunction('__reportCspViolation', (msg) => errors.push(`CSP 阻擋：${msg}`));
+    await page.evaluateOnNewDocument(() => {
+        document.addEventListener('securitypolicyviolation', (e) => {
+            window.__reportCspViolation(`${e.violatedDirective} ${e.blockedURI}`);
+        });
+    });
     if (blockWasm) {
         await page.setRequestInterception(true);
         page.on('request', (req) => (req.url().includes('barcode-detector-ponyfill') ? req.abort() : req.continue()));
@@ -176,7 +183,7 @@ export async function installPageHelpers(page) {
             },
             // Render the generator's current QR code (or given options) and decode it
             async decodeOptions(options, size = 600) {
-                const opts = { ...(options || AppState.qrInstance._options), width: size, height: size };
+                const opts = { ...(options || AppState.qrOptions), width: size, height: size };
                 const blob = await new QRCodeStyling(opts).getRawData('png');
                 return this.decodeBlob(blob);
             },

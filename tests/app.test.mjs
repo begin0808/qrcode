@@ -1,5 +1,6 @@
 // Whole app: start-up, tabs, toast, history, redirect, manifest and version label
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { readPackageVersion, versionLabel } from '../scripts/version.mjs';
 import { openApp, ROOT, test } from './lib.mjs';
@@ -123,6 +124,158 @@ test('使用手冊顯示的版本號與 package.json 一致', async ({ browser, 
         const shown = await app.page.evaluate(() => [...document.querySelectorAll('[data-app-version]')].map((e) => e.textContent.trim()));
         assert.ok(shown.length > 0, '頁面上沒有版本號');
         assert.ok(shown.every((v) => v === expected), `頁面顯示 ${shown.join(', ')}，package.json 是 ${expected}（請執行 npm run build）`);
+    } finally {
+        await app.close();
+    }
+});
+
+test('安全政策（CSP）生效：被注入的 HTML 程式碼不會執行', async ({ browser, server }) => {
+    const app = await openApp(browser, server.url);
+    try {
+        const executed = await app.page.evaluate(async () => {
+            const div = document.createElement('div');
+            div.innerHTML = '<img src="data:," onerror="window.__injected = 1">';
+            document.body.appendChild(div);
+            await __t.wait(300);
+            div.remove();
+            return window.__injected === 1;
+        });
+        assert.equal(executed, false, '注入的 onerror 程式碼被執行了');
+        assert.ok(app.errors.some((e) => e.startsWith('CSP 阻擋')), '應該回報 CSP 阻擋');
+    } finally {
+        await app.close();
+    }
+});
+
+test('按鈕與選單：實際點擊分頁、配色、點樣式、色彩模式都有反應', async ({ browser, server }) => {
+    const app = await openApp(browser, server.url);
+    try {
+        const { page } = app;
+        await page.click('#nav-btn-generator');
+        assert.equal(await page.evaluate(() => AppState.currentTab), 'generator');
+        await page.click('[data-click="setQRType"][data-arg="wifi"]');
+        assert.equal(await page.evaluate(() => AppState.currentType), 'wifi');
+        await page.click('[data-click="applyPreset"][data-arg="emerald"]');
+        assert.equal(await page.evaluate(() => AppState.qrOptions.dotsOptions.gradient.colorStops[0].color), '#10b981');
+        await page.click('[data-click="setDotsType"][data-arg="classy"]');
+        assert.equal(await page.evaluate(() => AppState.qrOptions.dotsOptions.type), 'classy');
+        await page.select('#color-mode', 'single');
+        const after = await page.evaluate(() => ({ mode: AppState.colorMode, gradient: AppState.qrOptions.dotsOptions.gradient ?? null }));
+        assert.deepEqual(after, { mode: 'single', gradient: null }, '改回單色後漸層應清除');
+        // There is one theme button for wide screens and one for phones; click the visible one
+        const theme = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+        const themeButton = await page.evaluateHandle(() => [...document.querySelectorAll('[data-click="toggleTheme"]')].find((b) => b.offsetParent));
+        await themeButton.click();
+        assert.notEqual(await page.evaluate(() => document.documentElement.classList.contains('dark')), theme, '切換深淺色沒有反應');
+        assert.deepEqual(app.errors, []);
+    } finally {
+        await app.close();
+    }
+});
+
+// Accessibility audit with axe-core (WCAG 2.1 A/AA rules) on every tab and the main
+// interactive states, in light and dark mode, on desktop and phone widths.
+const AXE_SOURCE = fs.readFileSync(path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
+
+async function axeViolations(page) {
+    return page.evaluate(async () => {
+        const result = await axe.run(document, {
+            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+            resultTypes: ['violations'],
+        });
+        return result.violations.map((v) => `[${v.impact}] ${v.id}：${v.help}\n        ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('\n        ')}`);
+    });
+}
+
+test('無障礙檢查（axe-core）：所有分頁與主要狀態，淺色與深色、電腦與手機', async ({ browser, server }) => {
+    const problems = [];
+    for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844, isMobile: true }]) {
+        const app = await openApp(browser, server.url, { viewport });
+        try {
+            await app.page.evaluate(AXE_SOURCE); // evaluate is not subject to the page's CSP
+            const states = [
+                ['掃描分頁', () => switchTab('scanner')],
+                ['掃描結果：網址', () => { AppState.lastScannedTime = 0; handleScanSuccess('https://example.com/menu'); }],
+                ['掃描結果：Wi-Fi', () => { AppState.lastScannedTime = 0; handleScanSuccess('WIFI:S:Cafe;T:WPA;P:12345678;;'); }],
+                ['掃描結果：名片', () => { AppState.lastScannedTime = 0; handleScanSuccess('MECARD:N:王,小明;TEL:0912345678;;'); }],
+                ['圖片解碼模式', () => setScannerMode('file')],
+                ...['url', 'text', 'wifi', 'vcard', 'email', 'phone', 'social', 'maps'].map((type) => [`產生器：${type}`, new Function(`switchTab('generator'); setQRType('${type}');`)]),
+                ['產生器：漸層、自訂角色、Logo', () => { applyPreset('indigo'); document.getElementById('custom-corner-colors').checked = true; toggleCustomCorners(); setPresetLogo('line'); }],
+                ['產生器：掃描檢查失敗', () => { applyPreset('classic'); document.getElementById('fg-color').value = '#eeeeee'; updateQR(); }],
+                ['圖片轉 QR', () => switchTab('image-qr')],
+                ['批次產生結果', () => { switchTab('batch'); document.getElementById('batch-input-text').value = 'https://a.example\nB-002'; generateBatchQRCodes(); }],
+                ['歷史紀錄', () => { saveToHistory('掃描', 'https://example.com'); switchTab('history'); }],
+                ['使用手冊', () => switchTab('guide')],
+            ];
+            for (const dark of [false, true]) {
+                await app.page.evaluate((dark) => {
+                    if (document.documentElement.classList.contains('dark') !== dark) toggleTheme();
+                }, dark);
+                for (const [name, fn] of states) {
+                    await app.page.evaluate(fn);
+                    await app.page.evaluate(() => __t.scanCheckResult());
+                    await new Promise((resolve) => setTimeout(resolve, 350)); // let transitions settle
+                    for (const v of await axeViolations(app.page)) {
+                        problems.push(`${name}（${dark ? '深色' : '淺色'}，寬 ${viewport.width}）${v}`);
+                    }
+                }
+            }
+        } finally {
+            await app.close();
+        }
+    }
+    assert.deepEqual(problems, [], `發現 ${problems.length} 個無障礙問題`);
+}, { timeout: 240000 });
+
+test('圖片轉 QR：上傳到 tmpfiles.org 後，QR Code 指向檔案頁面（模擬回應，不連線）', async ({ browser, server }) => {
+    const app = await openApp(browser, server.url);
+    const { page } = app;
+    const PAGE_URL = 'https://tmpfiles.org/abc123XYZ/photo.png';
+    const uploads = [];
+    try {
+        await page.setRequestInterception(true);
+        page.on('request', (req) => {
+            if (req.url() === 'https://tmpfiles.org/api/v1/upload') {
+                uploads.push(req.method());
+                return req.respond({
+                    status: 200,
+                    contentType: 'application/json',
+                    headers: { 'Access-Control-Allow-Origin': '*' },
+                    body: JSON.stringify({ status: 'success', data: { url: PAGE_URL } }),
+                });
+            }
+            return req.continue();
+        });
+        await page.evaluate(() => switchTab('image-qr'));
+        const file = path.join(ROOT, 'icon-192.png');
+        const input = await page.$('#image-to-qr-file');
+        await input.uploadFile(file);
+        await page.waitForFunction(() => !document.getElementById('img-selected-preview').classList.contains('hidden'));
+        // Puppeteer cannot see multipart bodies that contain a file, so log the form fields in the page
+        await page.evaluate(() => {
+            window.__formFields = [];
+            const append = FormData.prototype.append;
+            FormData.prototype.append = function (name, value) {
+                window.__formFields.push([name, typeof value === 'string' ? value : value.name]);
+                return append.apply(this, arguments);
+            };
+        });
+        await page.click('#btn-upload-to-cloud');
+        await page.waitForFunction(() => document.getElementById('img-direct-url').value !== '', { timeout: 15000 });
+
+        assert.deepEqual(uploads, ['POST']);
+        assert.deepEqual(await page.evaluate(() => window.__formFields), [['file', 'icon-192.png'], ['expire', '172800']]);
+        const shown = await page.evaluate(() => ({
+            field: document.getElementById('img-direct-url').value,
+            link: document.getElementById('img-open-link').href,
+            note: document.getElementById('img-expire-note').textContent,
+        }));
+        assert.equal(shown.field, PAGE_URL);
+        assert.equal(shown.link, PAGE_URL);
+        assert.match(shown.note, /48 小時/);
+        const decoded = await page.evaluate(async () => __t.decodeBlob(await AppState.imgQRInstance.getRawData('png')));
+        assert.equal(decoded, PAGE_URL);
+        assert.deepEqual(app.errors, []);
     } finally {
         await app.close();
     }
