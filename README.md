@@ -1,7 +1,7 @@
 # Studio0808 QR 百寶箱 (All-in-One QR Code Toolkit)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20261210--3-emerald?style=for-the-badge" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20261210--4-emerald?style=for-the-badge" alt="Version"></a>
   <a href="https://github.com/begin0808/qrcode/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/begin0808/qrcode/test.yml?branch=main&label=Tests&style=for-the-badge" alt="Tests"></a>
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
@@ -117,7 +117,7 @@
    - 執行 `npm test`，會用無介面的 Chrome 實際操作網站：產生並解碼各種 QR Code、相機掃描（以影片模擬鏡頭）、下載、離線使用、版本更新等，約 2–3 分鐘。
    - 只跑部分測試：`npm test -- 掃描檢查`（名稱含該文字的測試）。
    - 每次推送到 GitHub，[GitHub Actions](https://github.com/begin0808/qrcode/actions/workflows/test.yml) 也會自動執行，並檢查建置產物是否已更新。
-   - App 圖示由 `npm run icons`（`scripts/make-icons.mjs`）從同一個設計產生，要改圖示請改這個檔案後重新執行。
+   - Logo（App 圖示、瀏覽器小圖示與網頁左上角）由 `npm run icons`（`scripts/make-icons.mjs`）從同一個設計產生，要修改請改這個檔案後重新執行，再執行 `npm run build`。
    - 測試也包含無障礙檢查（axe-core，WCAG 2.1 AA）：每個分頁與主要狀態，在淺色、深色、電腦與手機寬度各檢查一次。
    - **外部服務檢查**：`npm run check:services` 會在正式網站上實際呼叫短網址（is.gd、v.gd、spoo.me）與圖片空間（tmpfiles.org），確認仍然可用（加上 `-- --local` 則檢查本機版本）。[GitHub Actions](https://github.com/begin0808/qrcode/actions/workflows/services.yml) 每週一自動執行一次，失敗時會開 issue 通知。若專案 60 天沒有任何 commit，GitHub 會暫停排程，需要到 Actions 頁面重新啟用。
 4. **發布新版本**（版本號＝發布日期，例如 `v20261210`）：
