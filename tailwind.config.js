@@ -9,19 +9,34 @@ export default {
                 display: ['Outfit', 'Noto Sans TC', 'sans-serif'],
             },
             colors: {
-                // One muted pine green as the only accent; neutrals are Tailwind's warm "stone".
+                // Sunny hand-drawn look: neutrals are warm sand, from cream paper to dark-brown ink
+                // (the "stone" name is kept so the markup does not change), and the accent is a
+                // sunny orange. Text shades (500 and up) keep 4.5:1 on the cream page.
+                stone: {
+                    50: '#fffaf0',
+                    100: '#fcf1dc',
+                    200: '#f2e2c4',
+                    300: '#e2cba3',
+                    400: '#b99d7a',
+                    500: '#836852',
+                    600: '#6b5442',
+                    700: '#523f31',
+                    800: '#3d2e23',
+                    900: '#2a1f17',
+                    950: '#1b140e'
+                },
                 brand: {
-                    50: '#f2f6f4',
-                    100: '#e1ebe5',
-                    200: '#c3d6cb',
-                    300: '#9bbcaa',
-                    400: '#76a38b',
-                    500: '#56886e',
-                    600: '#416f58',
-                    700: '#335846',
-                    800: '#2a4739',
-                    900: '#223a2f',
-                    950: '#13221b'
+                    50: '#fff7e6',
+                    100: '#ffecc2',
+                    200: '#ffd98a',
+                    300: '#ffc24d',
+                    400: '#ffa928',
+                    500: '#f28c0f',
+                    600: '#d66d00',
+                    700: '#9a4a00',
+                    800: '#7f3e05',
+                    900: '#5e2e08',
+                    950: '#3a1c05'
                 }
             },
             boxShadow: {

@@ -1,5 +1,5 @@
 // npm run icons
-// Draws the logo (white "QR" on a pine-green square) from one SVG design and writes:
+// Draws the logo (dark-brown "QR" on a sunny yellow square with an ink outline) from one SVG design and writes:
 //   icon-192.png, icon-512.png                     rounded square ("any")
 //   icon-maskable-192.png, icon-maskable-512.png   full-bleed square, letters inside the
 //                                                  maskable safe zone (also the iPhone icon)
@@ -13,8 +13,9 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser } from '../tests/lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BRAND = '#335846'; // brand-700 in tailwind.config.js
-const INK = '#ffffff';
+const BRAND = '#ffc24d'; // brand-300 in tailwind.config.js (--sun in css/app.css)
+const INK = '#2a1f17'; // stone-900: the ink of outlines and text
+const OUTLINE = 28; // ink border of the rounded icon; the full-bleed one has none (its edge is cropped)
 const SIZE = 512;
 
 // "QR" in a box with cap height 200 (y 0..200), drawn with strokes of width S.
@@ -34,14 +35,16 @@ const LETTERS = [
     `<path d="M${BOWL_X - 6} ${BOWL_BOTTOM}L${BOWL_X + BOWL_R + 20} 200"/>`,
 ].join('');
 
-/** The logo: background square (corner radius rx) with the letters `letterWidth` px wide. */
+/** The logo: background square (corner radius rx, outlined when rounded) with the letters `letterWidth` px wide. */
 function logoSvg(rx, letterWidth) {
     const k = letterWidth / WIDTH;
     const round = (n) => Math.round(n * 1000) / 1000;
     const tx = round((SIZE - WIDTH * k) / 2);
     const ty = round((SIZE - 200 * k) / 2);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">`
-        + `<rect width="${SIZE}" height="${SIZE}"${rx ? ` rx="${rx}"` : ''} fill="${BRAND}"/>`
+        + (rx
+            ? `<rect x="${OUTLINE / 2}" y="${OUTLINE / 2}" width="${SIZE - OUTLINE}" height="${SIZE - OUTLINE}" rx="${rx - OUTLINE / 2}" fill="${BRAND}" stroke="${INK}" stroke-width="${OUTLINE}"/>`
+            : `<rect width="${SIZE}" height="${SIZE}" fill="${BRAND}"/>`)
         + `<g transform="translate(${tx} ${ty}) scale(${round(k)})" fill="none" stroke="${INK}" stroke-width="${S}">${LETTERS}</g></svg>`;
 }
 

@@ -1,7 +1,7 @@
 # Studio0808 QR 百寶箱 (All-in-One QR Code Toolkit)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270101--2-emerald?style=for-the-badge" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270101--3-emerald?style=for-the-badge" alt="Version"></a>
   <a href="https://github.com/begin0808/qrcode/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/begin0808/qrcode/test.yml?branch=main&label=Tests&style=for-the-badge" alt="Tests"></a>
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
@@ -75,7 +75,7 @@
 
 8. **📱 完整響應式 (RWD) 與清新溫柔風主題**：
    - 手機、平板與電腦皆享有流暢操作體驗。
-   - 預設「清新溫柔風」淺色模式，並支援一鍵切換「質感深色模式」。
+   - 「陽光手繪風」介面：奶油色點點底、深咖啡粗外框與實心陰影、陽光黃按鈕與多彩卡片；可一鍵切換深色的「夜晚版」。元件樣式集中在 `css/app.css`，色票在 `tailwind.config.js`。
 
 ---
 

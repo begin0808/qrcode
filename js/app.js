@@ -1429,7 +1429,7 @@ function setScannerMode(mode) {
     if (mode === 'camera') {
         cameraBox.classList.remove('hidden');
         fileBox.classList.add('hidden');
-        btnCam.className = 'px-5 py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2';
+        btnCam.className = 'btn-sun px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2';
         btnFile.className = 'px-5 py-2.5 rounded-xl dark:bg-stone-900 bg-white border dark:border-stone-800 border-stone-200 hover:border-stone-400 dark:text-stone-300 text-stone-700 font-semibold text-sm shadow-sm transition-all flex items-center gap-2';
         if (!AppState.isCameraRunning) {
             startCameraScanning();
@@ -1437,7 +1437,7 @@ function setScannerMode(mode) {
     } else {
         cameraBox.classList.add('hidden');
         fileBox.classList.remove('hidden');
-        btnFile.className = 'px-5 py-2.5 rounded-xl bg-brand-700 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2';
+        btnFile.className = 'btn-sun px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2';
         btnCam.className = 'px-5 py-2.5 rounded-xl dark:bg-stone-900 bg-white border dark:border-stone-800 border-stone-200 hover:border-stone-400 dark:text-stone-300 text-stone-700 font-semibold text-sm shadow-sm transition-all flex items-center gap-2';
         if (AppState.isCameraRunning) stopCameraScanning();
     }
@@ -1524,8 +1524,7 @@ async function startCameraScanning() {
 
         inactiveView.classList.add('hidden');
         btnToggle.textContent = '暫停鏡頭';
-        btnToggle.classList.remove('bg-brand-600', 'hover:bg-brand-500');
-        btnToggle.classList.add('bg-stone-700', 'hover:bg-stone-600');
+        btnToggle.classList.replace('btn-sun', 'btn-ink');
         AppState.isCameraRunning = true;
 
         // 3. Inspect video track capabilities (torch / zoom buttons)
@@ -2022,8 +2021,7 @@ function stopCameraScanning() {
     document.getElementById('camera-inactive-view').classList.remove('hidden');
     const btnToggle = document.getElementById('btn-toggle-camera');
     btnToggle.textContent = '開啟鏡頭';
-    btnToggle.classList.remove('bg-stone-700', 'hover:bg-stone-600');
-    btnToggle.classList.add('bg-brand-600', 'hover:bg-brand-500');
+    btnToggle.classList.replace('btn-ink', 'btn-sun');
 }
 
 function onScanResult(result) {
@@ -2846,7 +2844,7 @@ function renderHistoryList() {
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" data-role="copy" class="px-2.5 py-1.5 dark:bg-stone-800 bg-stone-100 hover:bg-stone-200 dark:hover:bg-stone-700 dark:text-stone-300 text-stone-700 rounded-lg">複製</button>
-                <button type="button" data-role="load" class="px-2.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-lg">載入</button>
+                <button type="button" data-role="load" class="btn-sun px-2.5 py-1.5 font-medium rounded-lg">載入</button>
             </div>
         `;
         const content = String(item && item.content != null ? item.content : '');
