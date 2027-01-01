@@ -1,7 +1,7 @@
 # Studio0808 QR 百寶箱 (All-in-One QR Code Toolkit)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20261210--4-emerald?style=for-the-badge" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270101-emerald?style=for-the-badge" alt="Version"></a>
   <a href="https://github.com/begin0808/qrcode/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/begin0808/qrcode/test.yml?branch=main&label=Tests&style=for-the-badge" alt="Tests"></a>
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
@@ -48,6 +48,7 @@
    - 獨立角落定位點調色。
    - 內建熱門社群 Logo（LINE、Facebook、Instagram、YouTube、GitHub）及支援自訂上傳 Logo 圖示。
    - 8 款預設高質感風格範本（經典黑白、翡翠科技、星幻炫紫、日落暮光、極光冰藍、奢華金箔、賽博螢光、甜心粉彩）一鍵套用。
+   - **塗鴉風**：手繪線條或可愛圖示組成的 QR Code，圖案本身就是 QR Code 的一部分，仍然可以掃描；5 種墨水顏色、可加英文手寫字、「換一張」隨機重畫。每張圖顯示前都會自動試掃。塗鴉引擎來自 [doodle-qr](https://github.com/iarmankhan/doodle-qr)（Arman Khan，MIT 授權，見 `third_party/doodle-qr/`）。
 
 2. **⚡ 8 大內容格式支援 & 智慧短網址**：
    - 支援：**網址 (URL)**、**純文字**、**Wi-Fi 連線分享**、**電子名片 (vCard)**、**Email 預設信件**、**電話/簡訊**、**社群個人頁面**、**Google 地圖導航**。
@@ -95,6 +96,7 @@
 * **HTML5 / CSS3 / Vanilla JavaScript**（無龐大框架負擔，極致秒開速度）
 * **Tailwind CSS v3**（預先建置為靜態 `assets/tailwind.css`，不再於瀏覽器即時編譯）
 * **QRCodeStyling.js**（高自由度漸層與幾何形狀 QR Code 渲染引擎）
+* **doodle-qr 引擎**（塗鴉風 QR Code，MIT 授權，只在選用塗鴉風時載入，並在背景執行緒運算）
 * **BarcodeDetector API + zxing-cpp WebAssembly**（優先使用手機內建掃描引擎，否則改用 WASM 解碼器；ZXing-JS 作為最後備援，只在需要時才下載）
 * **JSZip**（前端本地端無伺服器 ZIP 壓縮打包引擎）
 * **Service Worker**（`sw.js`，離線快取與版本更新）
@@ -143,6 +145,7 @@
   * Independent corner finder color customization.
   * Embedded popular brand icons (LINE, Facebook, Instagram, YouTube, GitHub) + custom logo upload with size and margin controls.
   * 8 Curated one-click style presets.
+  * **Doodle style**: QR codes made of hand-drawn lines or cute icons that still scan, using the engine of [doodle-qr](https://github.com/iarmankhan/doodle-qr) by Arman Khan (MIT, vendored in `third_party/doodle-qr/`). Every drawing is decoded before it is shown.
 * **⚡ 8 Content Types & Smart URL Shortening**:
   * Supports URL, Plain Text, Wi-Fi Setup, vCard (Contact), Email, Phone/SMS, Social Links, and Google Maps location.
   * Built-in one-click URL shortener to reduce QR density for faster scanning.
@@ -176,7 +179,7 @@
 
 * **Core**: HTML5, Vanilla JavaScript (ES6+)
 * **Styling**: Tailwind CSS v3, pre-built to `assets/tailwind.css`
-* **QR Engine**: QRCodeStyling.js
+* **QR Engine**: QRCodeStyling.js; doodle style by the [doodle-qr](https://github.com/iarmankhan/doodle-qr) engine (MIT, loaded on demand, runs in Web Workers)
 * **Decoder**: BarcodeDetector API → zxing-cpp WebAssembly (barcode-detector ponyfill) → @zxing/library fallback (loaded only when needed)
 * **Archiver**: JSZip
 * **Offline**: Service worker (`sw.js`); all libraries self-hosted in `vendor/`

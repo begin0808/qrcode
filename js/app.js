@@ -30,7 +30,9 @@ const AppState = {
     lastScannedTime: 0,
     parsedWifiPass: '',
     decodedBlobUrl: null,
-    wasCameraRunningBeforeHide: false
+    wasCameraRunningBeforeHide: false,
+    styleMode: 'standard', // 'standard' (qr-code-styling) | 'doodle' (third_party/doodle-qr)
+    doodle: null // { look, ink, art, text, svg } of the doodle shown, see renderDoodle()
 };
 
 // Built-in SVG Logos for Social / Brands
@@ -68,6 +70,11 @@ const UI_ACTIONS = {
     setPresetLogo: (name) => setPresetLogo(name),
     handleLogoUpload: (arg, event) => handleLogoUpload(event),
     removeLogo: () => removeLogo(),
+    setStyleMode: (mode) => setStyleMode(mode),
+    setDoodleLook: (look) => setDoodleLook(look),
+    setDoodleInk: (ink) => setDoodleInk(ink),
+    shuffleDoodle: () => renderDoodle(),
+    scheduleDoodle: () => scheduleDoodle(),
     downloadCurrentQR: () => downloadCurrentQR(),
     copyQRImageToClipboard: () => copyQRImageToClipboard(),
     // image → QR
@@ -404,6 +411,7 @@ function buildQrOptions(content) {
 
 function updateQR() {
     if (!AppState.qrInstance) return;
+    if (AppState.styleMode === 'doodle') return scheduleDoodle();
 
     const content = getQRContentString();
     const options = buildQrOptions(content);
@@ -574,6 +582,346 @@ function scanFixTips(options, colours) {
 function confirmScanCheckBeforeExport() {
     if (scanCheck.state !== 'fail') return true;
     return confirm('目前的樣式沒有通過掃描檢查，印出後很可能掃不出來。仍要繼續嗎？');
+}
+
+// =========================================================================
+// Doodle style ("塗鴉風"): hand-drawn QR codes by the doodle-qr engine
+// (third_party/doodle-qr, MIT, by Arman Khan). The engine hides the drawing in the
+// code's padding and error correction (the QArt idea); vendor/doodle-qr.js is loaded
+// only when this style is chosen and also runs as the workers that search for drawings.
+// Every drawing is decoded here (sharp, small and blurred) before it is shown.
+// =========================================================================
+const DOODLE_INKS = ['#000000', '#1c3aa9', '#a81c14', '#0d5a36', '#5a2391'];
+const DOODLE_SEARCH_MS = { doodle: 4500, icons: 2200 }; // as in the original page
+const DOODLE_RUSH_MS = { doodle: 4000, icons: 1500 };
+const DOODLE_ROUNDS = 3; // searches before giving up on a drawing that scans
+const DOODLE_TYPING_DELAY_MS = 600;
+const doodleState = {
+    look: 'doodle',
+    ink: DOODLE_INKS[0],
+    job: 0,
+    timer: null,
+    shown: null, // { art, text, look }
+    workers: null,
+    errand: 0
+};
+
+async function getDoodleEngine() {
+    if (!window.DoodleQR) await loadScriptOnce(LAZY_SCRIPTS.doodle);
+    return window.DoodleQR.require;
+}
+
+function setStyleMode(mode) {
+    if (mode !== 'doodle') mode = 'standard';
+    AppState.styleMode = mode;
+    const doodle = mode === 'doodle';
+    document.querySelectorAll('.style-mode-btn').forEach((btn) => {
+        const on = btn.dataset.arg === mode;
+        btn.setAttribute('aria-pressed', String(on));
+        btn.classList.toggle('bg-white', on);
+        btn.classList.toggle('dark:bg-stone-800', on);
+        btn.classList.toggle('shadow-sm', on);
+        btn.classList.toggle('text-stone-900', on);
+        btn.classList.toggle('dark:text-white', on);
+        btn.classList.toggle('text-stone-600', !on);
+        btn.classList.toggle('dark:text-stone-400', !on);
+    });
+    document.getElementById('doodle-style-options').classList.toggle('hidden', !doodle);
+    document.getElementById('standard-style-options').classList.toggle('hidden', doodle);
+    document.getElementById('style-presets-card').classList.toggle('hidden', doodle);
+    document.getElementById('qr-code-canvas').classList.toggle('hidden', doodle);
+    document.getElementById('doodle-canvas').classList.toggle('hidden', !doodle);
+    document.getElementById('qr-preview-wrapper').classList.toggle('p-4', !doodle);
+    if (doodle) {
+        renderDoodle();
+    } else {
+        doodleState.job++; // drop a drawing still being searched for
+        clearTimeout(doodleState.timer);
+        updateQR();
+    }
+}
+
+function setDoodleLook(look) {
+    doodleState.look = look === 'icons' ? 'icons' : 'doodle';
+    document.querySelectorAll('.doodle-look-btn').forEach((btn) => {
+        const on = btn.dataset.arg === doodleState.look;
+        btn.setAttribute('aria-pressed', String(on));
+        btn.classList.toggle('border-brand-500', on);
+        btn.classList.toggle('text-brand-700', on);
+        btn.classList.toggle('dark:text-brand-400', on);
+        btn.classList.toggle('bg-white', on);
+        btn.classList.toggle('dark:border-stone-800', !on);
+        btn.classList.toggle('border-stone-200', !on);
+        btn.classList.toggle('text-stone-600', !on);
+        btn.classList.toggle('dark:text-stone-400', !on);
+        btn.classList.toggle('bg-stone-50', !on);
+    });
+    document.getElementById('doodle-message').placeholder = doodleState.look === 'icons' ? 'Hi!' : 'hi! scan me';
+    renderDoodle();
+}
+
+function setDoodleInk(ink) {
+    if (!DOODLE_INKS.includes(ink)) return;
+    doodleState.ink = ink;
+    document.querySelectorAll('.doodle-ink').forEach((btn) => {
+        const on = btn.dataset.arg === ink;
+        btn.setAttribute('aria-pressed', String(on));
+        btn.classList.toggle('border-stone-900', on);
+        btn.classList.toggle('dark:border-white', on);
+        btn.classList.toggle('border-transparent', !on);
+    });
+    recolourDoodle();
+}
+
+function scheduleDoodle() {
+    if (AppState.styleMode !== 'doodle') return;
+    clearTimeout(doodleState.timer);
+    doodleState.job++; // the text changed: whatever is being drawn is out of date
+    setScanCheckStatus('checking');
+    doodleState.timer = setTimeout(renderDoodle, DOODLE_TYPING_DELAY_MS);
+}
+
+/** What to write on the page: the typed words the pen knows, or a default. */
+function doodleMessage(require, text) {
+    const { writable } = require('words.js');
+    const typed = writable(document.getElementById('doodle-message').value.trim());
+    const raw = document.getElementById('doodle-message').value.trim();
+    const note = document.getElementById('doodle-message-note');
+    if (note) {
+        note.textContent = raw && writable(raw).replace(/ /g, '') !== raw.replace(/\s/g, '')
+            ? '部分文字無法手寫（只支援英文字母、數字與常見標點），已略過。'
+            : '只能寫英文字母、數字與常見標點，中文會略過；QR Code 的內容不受影響。';
+    }
+    if (typed) return typed;
+    if (doodleState.look === 'icons') return 'Hi!';
+    let host = '';
+    try { host = new URL(text).hostname.replace(/^www\./, ''); } catch (e) { /* not a link */ }
+    return host && writable(host) === host && host.length <= 30 ? `hi! visit ${host}` : 'hi! scan me';
+}
+
+// ---- Workers (as crew.js in the original): each searches, the best page wins ----
+function doodleWorkers() {
+    if (!doodleState.workers) {
+        try {
+            const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+            doodleState.workers = Array.from({ length: count }, () => new Worker(LAZY_SCRIPTS.doodle));
+        } catch (e) {
+            console.warn('Doodle workers unavailable, drawing on the page instead', e);
+            doodleState.workers = [];
+        }
+    }
+    return doodleState.workers;
+}
+
+async function findDoodlePages(require, job) {
+    const id = ++doodleState.errand;
+    const workers = doodleWorkers();
+    if (!workers.length) {
+        return require('search.js').search(job, () => doodleState.errand === id, () => false);
+    }
+    const lists = await Promise.all(workers.map((worker) => new Promise((done) => {
+        const hear = ({ data }) => {
+            if (data.id === id) {
+                worker.removeEventListener('message', hear);
+                done(data.pages);
+            }
+        };
+        worker.addEventListener('message', hear);
+        worker.addEventListener('error', () => {
+            doodleState.workers = doodleState.workers.filter((w) => w !== worker);
+            done([]);
+        }, { once: true });
+        worker.postMessage({ id, job });
+    })));
+    return lists.flat().sort((a, b) => a.score - b.score);
+}
+
+// ---- Drawing to SVG / canvas and reading it back ----
+function doodleSvg(require, art, ink) {
+    return (art.style === 'icons' ? require('icon-svg.js') : require('doodle-svg.js')).toSVG(art, ink);
+}
+function doodleModules(require, art) {
+    return art.size + 2 * (art.quiet ?? require('doodle-svg.js').QUIET);
+}
+async function rasterizeSvg(svg, side, background) {
+    const url = URL.createObjectURL(new Blob([svg.replace('<svg ', `<svg width="${side}" height="${side}" `)], { type: 'image/svg+xml' }));
+    try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (background) {
+            ctx.fillStyle = background;
+            ctx.fillRect(0, 0, side, side);
+        }
+        ctx.drawImage(img, 0, 0, side, side);
+        return canvas;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+function scaledCanvas(source, side) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, side, side);
+    return canvas;
+}
+/** Out of focus: each pixel averaged with its neighbours a fifth of a module away. */
+function blurredCanvas(source, modules) {
+    const side = source.width;
+    const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const d = side / modules / 5;
+    [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d], [d, -d], [-d, -d]].forEach(([x, y], i) => {
+        ctx.globalAlpha = 1 / (i + 1);
+        ctx.drawImage(source, x, y);
+    });
+    return canvas;
+}
+// The engine writes scheme and host in capitals (denser to encode); both mean the same link.
+const canonicalLink = (t) => String(t).replace(/^https?:\/\/[^/?#]*/i, (m) => m.toLowerCase());
+
+/** Whether a drawing reads back as `text` sharp, small and blurred. */
+async function doodleScans(require, art, ink, text) {
+    const detector = await getBarcodeDetector();
+    if (!detector) return true; // cannot check on this browser
+    const modules = doodleModules(require, art);
+    const sharp = await rasterizeSvg(doodleSvg(require, art, ink), modules * 10);
+    const views = [() => sharp, () => scaledCanvas(sharp, Math.round(modules * 3.5)), () => blurredCanvas(sharp, modules)];
+    for (const view of views) {
+        const codes = await detector.detect(view());
+        const got = codes && codes.length ? codes[0].rawValue : null;
+        if (got === null || canonicalLink(got) !== canonicalLink(text)) return false;
+    }
+    return true;
+}
+
+/** Searches for a drawing of the current content, checks that it scans and shows it. */
+async function renderDoodle() {
+    if (AppState.styleMode !== 'doodle') return;
+    clearTimeout(doodleState.timer);
+    const job = ++doodleState.job;
+    const current = () => job === doodleState.job && AppState.styleMode === 'doodle';
+    const text = getQRContentString();
+    const look = doodleState.look;
+    const shuffle = document.getElementById('btn-doodle-shuffle');
+    const box = document.getElementById('doodle-canvas');
+    const fail = (message) => {
+        doodleState.shown = null;
+        box.innerHTML = '';
+        box.classList.remove('opacity-40');
+        setScanCheckStatus('fail', message);
+    };
+
+    shuffle.disabled = true;
+    box.classList.add('opacity-40'); // the old drawing stays, faded, while a new one is drawn
+    setScanCheckStatus('checking');
+    document.getElementById('scan-check-text').textContent = '正在畫塗鴉 QR Code，約需 5 秒…';
+    // Shown for seconds, not a flicker: keep it readable instead of dimmed like a pending check
+    document.getElementById('scan-check-status').classList.remove('opacity-60');
+    try {
+        const require = await getDoodleEngine();
+        if (!current()) return;
+        const { fits } = require('qr.js');
+        const { versionFor } = require('icon-page.js');
+        const fitting = look === 'icons' ? versionFor(text) !== null : fits(text, 5);
+        if (!fitting) {
+            return fail(look === 'doodle' && versionFor(text) !== null
+                ? '內容太長，畫不成手繪線條。請改用「可愛圖示」，或先用「一鍵縮短網址」縮短。'
+                : '內容太長，畫不成塗鴉 QR Code。請縮短內容或先用「一鍵縮短網址」，或改用標準樣式。');
+        }
+        const message = doodleMessage(require, text);
+        for (let round = 0; round < DOODLE_ROUNDS && current(); round++) {
+            const pages = await findDoodlePages(require, { text, message, look, ms: DOODLE_SEARCH_MS[look], rush: DOODLE_RUSH_MS[look] });
+            for (const art of pages) {
+                if (!current()) return;
+                if (await doodleScans(require, art, doodleState.ink, text)) {
+                    if (!current()) return;
+                    doodleState.shown = { art, text, look };
+                    AppState.qrContent = text;
+                    box.innerHTML = doodleSvg(require, art, doodleState.ink);
+                    box.querySelector('svg').setAttribute('aria-hidden', 'true');
+                    box.classList.remove('opacity-40');
+                    setScanCheckStatus('ok', '已通過掃描檢查（清晰、縮小、模糊都能讀）。印出前請用手機實際掃過，並印大一點。');
+                    return;
+                }
+            }
+        }
+        if (current()) fail('這次畫不出可以掃描的塗鴉，請按「換一張」再試，或縮短手寫文字與內容。');
+    } catch (e) {
+        console.error('Doodle failed:', e);
+        if (current()) fail('塗鴉 QR Code 產生失敗：' + (e && e.message ? e.message : e));
+    } finally {
+        if (job === doodleState.job) shuffle.disabled = false;
+    }
+}
+
+/** Same drawing in another ink, checked again before it can be saved. */
+async function recolourDoodle() {
+    const shown = doodleState.shown;
+    if (!shown || AppState.styleMode !== 'doodle') return;
+    const job = ++doodleState.job;
+    const require = await getDoodleEngine();
+    const box = document.getElementById('doodle-canvas');
+    box.innerHTML = doodleSvg(require, shown.art, doodleState.ink);
+    box.querySelector('svg').setAttribute('aria-hidden', 'true');
+    setScanCheckStatus('checking');
+    const ok = await doodleScans(require, shown.art, doodleState.ink, shown.text);
+    if (job !== doodleState.job) return;
+    if (ok) setScanCheckStatus('ok', '已通過掃描檢查（清晰、縮小、模糊都能讀）。印出前請用手機實際掃過，並印大一點。');
+    else setScanCheckStatus('fail', '這個墨水顏色掃不出來，請換一種顏色或按「換一張」。');
+}
+
+async function doodleBlob(format, size) {
+    const shown = doodleState.shown;
+    const require = await getDoodleEngine();
+    const svg = doodleSvg(require, shown.art, doodleState.ink);
+    if (format === 'svg') return new Blob([svg], { type: 'image/svg+xml' });
+    const canvas = await rasterizeSvg(svg, size, '#ffffff');
+    return new Promise((resolve) => canvas.toBlob(resolve, `image/${format}`, 0.95));
+}
+
+function doodleReady() {
+    if (!doodleState.shown) {
+        showToast('塗鴉 QR Code 還在畫，請稍候');
+        return false;
+    }
+    return confirmScanCheckBeforeExport();
+}
+
+async function downloadDoodle() {
+    if (!doodleReady()) return;
+    const size = parseInt(document.getElementById('export-size').value, 10);
+    const format = document.getElementById('export-format').value;
+    const blob = await doodleBlob(format, size);
+    const a = Object.assign(document.createElement('a'), {
+        href: URL.createObjectURL(blob),
+        download: `qrcode_doodle_${Date.now()}.${format === 'jpeg' ? 'jpg' : format}`
+    });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    saveToHistory('塗鴉 QR 碼', doodleState.shown.text);
+    showToast(format === 'svg' ? '已下載塗鴉 QR Code（SVG）' : `已下載 ${size}x${size} ${format.toUpperCase()} 塗鴉 QR Code`);
+}
+
+async function copyDoodleToClipboard() {
+    if (!doodleReady()) return;
+    try {
+        if (!(navigator.clipboard && navigator.clipboard.write)) {
+            showToast('您的瀏覽器不支援直接複製圖片，請使用下載按鈕');
+            return;
+        }
+        const blob = await doodleBlob('png', 1200);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('已將塗鴉 QR Code 複製到剪貼簿！');
+    } catch (e) {
+        console.error(e);
+        showToast('複製失敗，請使用下載按鈕');
+    }
 }
 
 function setStyleOption(key, val) {
@@ -869,6 +1217,7 @@ function copyShortUrl() {
 
 // Export QR Downloads
 function downloadCurrentQR() {
+    if (AppState.styleMode === 'doodle') return downloadDoodle();
     if (!confirmScanCheckBeforeExport()) return;
     const size = parseInt(document.getElementById('export-size').value, 10);
     const format = document.getElementById('export-format').value;
@@ -890,6 +1239,7 @@ function downloadCurrentQR() {
 }
 
 async function copyQRImageToClipboard() {
+    if (AppState.styleMode === 'doodle') return copyDoodleToClipboard();
     if (!confirmScanCheckBeforeExport()) return;
     try {
         // qr-code-styling's getRawData() keeps returning the first image it rendered,
@@ -1228,7 +1578,8 @@ const SCAN_FORMATS = ['qr_code', 'data_matrix', 'aztec', 'ean_13', 'ean_8', 'cod
 // (sw.js still precaches them, so they also work offline).
 const LAZY_SCRIPTS = {
     zxing: 'vendor/zxing-library.min.js?v=3ede94153f',
-    jszip: 'vendor/jszip.min.js?v=acc7e41455'
+    jszip: 'vendor/jszip.min.js?v=acc7e41455',
+    doodle: 'vendor/doodle-qr.js?v=3ef3acfaf6'
 };
 const lazyScriptPromises = {};
 

@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { launchBrowser, startServer, takeRegisteredTests } from './lib.mjs';
 
-const SUITES = ['generator', 'scanner', 'app', 'offline'];
+const SUITES = ['generator', 'doodle', 'scanner', 'app', 'offline'];
 const filter = process.argv.slice(2).join(' ').trim();
 
 const server = await startServer();

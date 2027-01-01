@@ -47,7 +47,7 @@
     <link rel="stylesheet" href="css/app.css?v=cbddcabbe5">
 
     <!-- Tailwind CSS, pre-built by `npm run build` (placed last, like the former Play CDN injected style) -->
-    <link rel="stylesheet" href="assets/tailwind.css?v=9a4ecd98c2">
+    <link rel="stylesheet" href="assets/tailwind.css?v=f439d16dad">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-300 antialiased selection:bg-brand-500 selection:text-white">
 
@@ -333,7 +333,7 @@
                     </div>
 
                     <!-- Quick Style Presets -->
-                    <div class="glass-panel p-4 rounded-2xl space-y-3">
+                    <div id="style-presets-card" class="glass-panel p-4 rounded-2xl space-y-3">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold dark:text-stone-300 text-stone-700">快速風格範本</span>
                             <span class="text-[11px] dark:text-stone-400 text-stone-500">一鍵套用</span>
@@ -389,6 +389,7 @@
                         <!-- QR Code Rendering Container -->
                         <div id="qr-preview-wrapper" class="p-4 bg-white rounded-2xl shadow-xl transition-all duration-300 flex items-center justify-center max-w-full overflow-hidden border border-stone-100">
                             <div id="qr-code-canvas" class="flex items-center justify-center"></div>
+                            <div id="doodle-canvas" class="hidden w-[300px] max-w-full aspect-square" role="img" aria-label="塗鴉風 QR Code"></div>
                         </div>
 
                         <!-- Scan check: js/app.js decodes every generated code and reports here -->
@@ -447,6 +448,50 @@
                             <span class="text-xs dark:text-stone-400 text-stone-600 font-mono">STYLE</span>
                         </div>
 
+                        <!-- Style mode: standard (qr-code-styling) or doodle (third_party/doodle-qr) -->
+                        <div role="group" aria-label="QR Code 風格" class="grid grid-cols-2 gap-1 p-1 rounded-xl dark:bg-stone-900 bg-stone-100 border dark:border-stone-800 border-stone-200">
+                            <button type="button" id="style-mode-standard" data-click="setStyleMode" data-arg="standard" aria-pressed="true" class="style-mode-btn py-1.5 rounded-lg text-xs font-semibold dark:bg-stone-800 bg-white dark:text-white text-stone-900 shadow-sm">標準樣式</button>
+                            <button type="button" id="style-mode-doodle" data-click="setStyleMode" data-arg="doodle" aria-pressed="false" class="style-mode-btn py-1.5 rounded-lg text-xs font-semibold dark:text-stone-400 text-stone-600">塗鴉風 <span class="text-[10px] font-medium px-1 py-px rounded bg-brand-500/15 text-brand-700 dark:text-brand-200 align-middle">NEW</span></button>
+                        </div>
+
+                        <!-- Doodle style options (hidden until chosen) -->
+                        <div id="doodle-style-options" class="hidden space-y-4">
+                            <div>
+                                <span id="doodle-look-label" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">塗鴉樣式</span>
+                                <div role="group" aria-labelledby="doodle-look-label" class="grid grid-cols-2 gap-2">
+                                    <button type="button" data-click="setDoodleLook" data-arg="doodle" aria-pressed="true" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border border-brand-500 text-brand-700 dark:text-brand-400 dark:bg-stone-900 bg-white">手繪線條</button>
+                                    <button type="button" data-click="setDoodleLook" data-arg="icons" aria-pressed="false" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border dark:border-stone-800 border-stone-200 dark:text-stone-400 text-stone-600 dark:bg-stone-900 bg-stone-50">可愛圖示</button>
+                                </div>
+                            </div>
+                            <div>
+                                <span id="doodle-ink-label" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">墨水顏色</span>
+                                <div role="group" aria-labelledby="doodle-ink-label" class="flex items-center gap-2">
+                                    <button type="button" data-click="setDoodleInk" data-arg="#000000" aria-label="黑色墨水" title="黑色" aria-pressed="true" class="doodle-ink w-9 h-9 rounded-full border-2 border-stone-900 dark:border-white flex items-center justify-center"><span class="w-6 h-6 rounded-full" style="background:#000000"></span></button>
+                                    <button type="button" data-click="setDoodleInk" data-arg="#1c3aa9" aria-label="藍色墨水" title="藍色" aria-pressed="false" class="doodle-ink w-9 h-9 rounded-full border-2 border-transparent flex items-center justify-center"><span class="w-6 h-6 rounded-full" style="background:#1c3aa9"></span></button>
+                                    <button type="button" data-click="setDoodleInk" data-arg="#a81c14" aria-label="紅色墨水" title="紅色" aria-pressed="false" class="doodle-ink w-9 h-9 rounded-full border-2 border-transparent flex items-center justify-center"><span class="w-6 h-6 rounded-full" style="background:#a81c14"></span></button>
+                                    <button type="button" data-click="setDoodleInk" data-arg="#0d5a36" aria-label="綠色墨水" title="綠色" aria-pressed="false" class="doodle-ink w-9 h-9 rounded-full border-2 border-transparent flex items-center justify-center"><span class="w-6 h-6 rounded-full" style="background:#0d5a36"></span></button>
+                                    <button type="button" data-click="setDoodleInk" data-arg="#5a2391" aria-label="紫色墨水" title="紫色" aria-pressed="false" class="doodle-ink w-9 h-9 rounded-full border-2 border-transparent flex items-center justify-center"><span class="w-6 h-6 rounded-full" style="background:#5a2391"></span></button>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="doodle-message" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">手寫文字（選填）</label>
+                                <input type="text" id="doodle-message" maxlength="40" placeholder="hi! scan me" data-input="scheduleDoodle" class="w-full px-3 py-2 rounded-xl text-sm">
+                                <p id="doodle-message-note" class="text-[11px] dark:text-stone-400 text-stone-600 mt-1">只能寫英文字母、數字與常見標點，中文會略過；QR Code 的內容不受影響。</p>
+                            </div>
+                            <button type="button" id="btn-doodle-shuffle" data-click="shuffleDoodle" class="w-full py-2.5 bg-brand-700 hover:bg-brand-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                <span>換一張</span>
+                            </button>
+                            <div class="text-[11px] leading-relaxed dark:text-stone-400 text-stone-600 space-y-1 p-3 rounded-xl dark:bg-stone-900/60 bg-stone-50 border dark:border-stone-800 border-stone-200">
+                                <p>・最適合短網址：內容越短，能畫的空間越大；太長時請先用「一鍵縮短網址」。</p>
+                                <p>・線條比一般 QR Code 細，列印時請印大一點（建議 4 公分以上），並先用手機實際掃過。</p>
+                                <p>・網址的網域會以大寫字母編碼（例如 HTTPS://EXAMPLE.COM），手機開啟時完全相同。</p>
+                                <p>・塗鴉引擎來自 <a href="https://github.com/iarmankhan/doodle-qr" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">doodle-qr</a>（Arman Khan，MIT 授權）。</p>
+                            </div>
+                        </div>
+
+                        <!-- Standard style options (qr-code-styling) -->
+                        <div id="standard-style-options" class="space-y-4">
                         <!-- Accordion Section 1: Dots Pattern & Corners -->
                         <div class="space-y-3">
                             <div>
@@ -595,6 +640,7 @@
                                     <input type="range" id="qr-margin" min="0" max="30" value="8" data-input="updateQR" class="w-full mt-2 accent-brand-500">
                                 </div>
                             </div>
+                        </div>
                         </div>
 
                     </div>
@@ -1478,7 +1524,7 @@
 
                 <!-- Version label: written by `npm run build` from package.json -->
                 <p class="text-center text-[11px] dark:text-stone-400 text-stone-600">
-                    目前版本 <span data-app-version class="font-mono">v20261210-4</span>
+                    目前版本 <span data-app-version class="font-mono">v20270101</span>
                     ・<a href="https://github.com/begin0808/qrcode/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand-500">更新紀錄</a>
                 </p>
 
@@ -1518,6 +1564,6 @@
     <!-- ========================================================================= -->
     <!-- JAVASCRIPT APPLICATION CORE (js/app.js; deferred, so it runs after the libraries in <head>) -->
     <!-- ========================================================================= -->
-    <script defer src="js/app.js?v=7f9b7867e9"></script>
+    <script defer src="js/app.js?v=0e6999f066"></script>
 </body>
 </html>

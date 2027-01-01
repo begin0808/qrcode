@@ -202,6 +202,9 @@ test('無障礙檢查（axe-core）：所有分頁與主要狀態，淺色與深
                 ...['url', 'text', 'wifi', 'vcard', 'email', 'phone', 'social', 'maps'].map((type) => [`產生器：${type}`, new Function(`switchTab('generator'); setQRType('${type}');`)]),
                 ['產生器：漸層、自訂角色、Logo', () => { applyPreset('indigo'); document.getElementById('custom-corner-colors').checked = true; toggleCustomCorners(); setPresetLogo('line'); }],
                 ['產生器：掃描檢查失敗', () => { applyPreset('classic'); document.getElementById('fg-color').value = '#eeeeee'; updateQR(); }],
+                ['產生器：塗鴉風', () => { setQRType('url'); setStyleMode('doodle'); }],
+                ['產生器：塗鴉風（可愛圖示）', () => setDoodleLook('icons')],
+                ['產生器：回到標準樣式', () => setStyleMode('standard')],
                 ['圖片轉 QR', () => switchTab('image-qr')],
                 ['批次產生結果', () => { switchTab('batch'); document.getElementById('batch-input-text').value = 'https://a.example\nB-002'; generateBatchQRCodes(); }],
                 ['歷史紀錄', () => { saveToHistory('掃描', 'https://example.com'); switchTab('history'); }],
@@ -225,7 +228,7 @@ test('無障礙檢查（axe-core）：所有分頁與主要狀態，淺色與深
         }
     }
     assert.deepEqual(problems, [], `發現 ${problems.length} 個無障礙問題`);
-}, { timeout: 240000 });
+}, { timeout: 420000 });
 
 test('圖片轉 QR：上傳到 tmpfiles.org 後，QR Code 指向檔案頁面（模擬回應，不連線）', async ({ browser, server }) => {
     const app = await openApp(browser, server.url);
