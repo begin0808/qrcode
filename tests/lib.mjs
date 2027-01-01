@@ -128,7 +128,7 @@ export async function withBrowser(options, fn) {
  * camera: false makes getUserMedia fail (no camera); true uses the browser's fake camera.
  * blockWasm: no native BarcodeDetector and no zxing-cpp WASM ponyfill (forces the ZXing JS fallback).
  */
-export async function openApp(browser, baseUrl, { path: urlPath = '/', camera = false, blockWasm = false, viewport } = {}) {
+export async function openApp(browser, baseUrl, { path: urlPath = '/', camera = false, blockWasm = false, viewport, defaultStyle = false } = {}) {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
     if (viewport) await page.setViewport(viewport);
@@ -165,6 +165,9 @@ export async function openApp(browser, baseUrl, { path: urlPath = '/', camera = 
     }, camera, blockWasm);
     await page.goto(baseUrl + urlPath, { waitUntil: 'networkidle0' });
     await installPageHelpers(page);
+    // Visitors get the doodle style when they first open the generator. Most tests are about the
+    // standard style, so they start as if the visitor had already chosen it.
+    if (!defaultStyle) await page.evaluate(() => { styleSource = 'user'; setDoodleLook('doodle'); });
     return { page, context, errors, close: () => context.close() };
 }
 

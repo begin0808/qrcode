@@ -187,48 +187,49 @@ async function axeViolations(page) {
     });
 }
 
-test('無障礙檢查（axe-core）：所有分頁與主要狀態，淺色與深色、電腦與手機', async ({ browser, server }) => {
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844, isMobile: true }]) test(`無障礙檢查（axe-core，寬 ${viewport.width}）：所有分頁與主要狀態，淺色與深色`, async ({ browser, server }) => {
     const problems = [];
-    for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844, isMobile: true }]) {
-        const app = await openApp(browser, server.url, { viewport });
-        try {
-            await app.page.evaluate(AXE_SOURCE); // evaluate is not subject to the page's CSP
-            const states = [
-                ['掃描分頁', () => switchTab('scanner')],
-                ['掃描結果：網址', () => { AppState.lastScannedTime = 0; handleScanSuccess('https://example.com/menu'); }],
-                ['掃描結果：Wi-Fi', () => { AppState.lastScannedTime = 0; handleScanSuccess('WIFI:S:Cafe;T:WPA;P:12345678;;'); }],
-                ['掃描結果：名片', () => { AppState.lastScannedTime = 0; handleScanSuccess('MECARD:N:王,小明;TEL:0912345678;;'); }],
-                ['圖片解碼模式', () => setScannerMode('file')],
-                ...['url', 'text', 'wifi', 'vcard', 'email', 'phone', 'social', 'maps'].map((type) => [`產生器：${type}`, new Function(`switchTab('generator'); setQRType('${type}');`)]),
-                ['產生器：漸層、自訂角色、Logo', () => { applyPreset('indigo'); document.getElementById('custom-corner-colors').checked = true; toggleCustomCorners(); setPresetLogo('line'); }],
-                ['產生器：掃描檢查失敗', () => { applyPreset('classic'); document.getElementById('fg-color').value = '#eeeeee'; updateQR(); }],
-                ['產生器：塗鴉風', () => { setQRType('url'); setStyleMode('doodle'); }],
-                ['產生器：塗鴉風（可愛圖示）', () => setDoodleLook('icons')],
-                ['產生器：塗鴉風（臺灣圖示）', () => setDoodleLook('taiwan')],
-                ['產生器：圖示說明（臺灣圖示）', () => openIconLegend()],
-                ['產生器：圖示說明（可愛圖示）', () => setIconLegendTheme('classic')],
-                ['產生器：回到標準樣式', () => { closeIconLegend(); setStyleMode('standard'); }],
-                ['圖片轉 QR', () => switchTab('image-qr')],
-                ['批次產生結果', () => { switchTab('batch'); document.getElementById('batch-input-text').value = 'https://a.example\nB-002'; generateBatchQRCodes(); }],
-                ['歷史紀錄', () => { saveToHistory('掃描', 'https://example.com'); switchTab('history'); }],
-                ['使用手冊', () => switchTab('guide')],
-            ];
-            for (const dark of [false, true]) {
-                await app.page.evaluate((dark) => {
-                    if (document.documentElement.classList.contains('dark') !== dark) toggleTheme();
-                }, dark);
-                for (const [name, fn] of states) {
-                    await app.page.evaluate(fn);
-                    await app.page.evaluate(() => __t.scanCheckResult());
-                    await new Promise((resolve) => setTimeout(resolve, 350)); // let transitions settle
-                    for (const v of await axeViolations(app.page)) {
-                        problems.push(`${name}（${dark ? '深色' : '淺色'}，寬 ${viewport.width}）${v}`);
-                    }
+    const app = await openApp(browser, server.url, { viewport });
+    try {
+        await app.page.evaluate(AXE_SOURCE); // evaluate is not subject to the page's CSP
+        const states = [
+            ['掃描分頁', () => switchTab('scanner')],
+            ['掃描結果：網址', () => { AppState.lastScannedTime = 0; handleScanSuccess('https://example.com/menu'); }],
+            ['掃描結果：Wi-Fi', () => { AppState.lastScannedTime = 0; handleScanSuccess('WIFI:S:Cafe;T:WPA;P:12345678;;'); }],
+            ['掃描結果：名片', () => { AppState.lastScannedTime = 0; handleScanSuccess('MECARD:N:王,小明;TEL:0912345678;;'); }],
+            ['圖片解碼模式', () => setScannerMode('file')],
+            ...['url', 'text', 'wifi', 'vcard', 'email', 'phone', 'social', 'maps'].map((type) => [`產生器：${type}`, new Function(`switchTab('generator'); setQRType('${type}');`)]),
+            ['產生器：漸層、自訂角色、Logo', () => { applyPreset('indigo'); document.getElementById('custom-corner-colors').checked = true; toggleCustomCorners(); setPresetLogo('line'); }],
+            ['產生器：掃描檢查失敗', () => { applyPreset('classic'); document.getElementById('fg-color').value = '#eeeeee'; updateQR(); }],
+            ['產生器：塗鴉風', () => { setQRType('url'); setStyleMode('doodle'); }],
+            ['產生器：塗鴉風（可愛圖示）', () => setDoodleLook('icons')],
+            ['產生器：塗鴉風（臺灣圖示）', () => setDoodleLook('taiwan')],
+            ['產生器：圖示說明（臺灣圖示）', () => openIconLegend()],
+            ['產生器：圖示說明（可愛圖示）', () => setIconLegendTheme('classic')],
+            ['列印模板：點餐桌卡', async () => { closeIconLegend(); await openPrintCards(); await setCardTemplate('table'); }],
+            ['列印模板：Wi-Fi 小卡', () => setCardTemplate('wifi')],
+            ['列印模板：貼紙', () => setCardTemplate('sticker')],
+            ['產生器：回到標準樣式', () => { closePrintCards(); setStyleMode('standard'); }],
+            ['圖片轉 QR', () => switchTab('image-qr')],
+            ['批次產生結果', () => { switchTab('batch'); document.getElementById('batch-input-text').value = 'https://a.example\nB-002'; generateBatchQRCodes(); }],
+            ['歷史紀錄', () => { saveToHistory('掃描', 'https://example.com'); switchTab('history'); }],
+            ['使用手冊', () => switchTab('guide')],
+        ];
+        for (const dark of [false, true]) {
+            await app.page.evaluate((dark) => {
+                if (document.documentElement.classList.contains('dark') !== dark) toggleTheme();
+            }, dark);
+            for (const [name, fn] of states) {
+                await app.page.evaluate(fn);
+                await app.page.evaluate(() => __t.scanCheckResult());
+                await new Promise((resolve) => setTimeout(resolve, 350)); // let transitions settle
+                for (const v of await axeViolations(app.page)) {
+                    problems.push(`${name}（${dark ? '深色' : '淺色'}，寬 ${viewport.width}）${v}`);
                 }
             }
-        } finally {
-            await app.close();
         }
+    } finally {
+        await app.close();
     }
     assert.deepEqual(problems, [], `發現 ${problems.length} 個無障礙問題`);
 }, { timeout: 420000 });

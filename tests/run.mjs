@@ -1,5 +1,7 @@
 // Browser test runner: npm test            (all tests)
 //                      npm test -- 掃描     (only tests whose file or name contains the text)
+//                      npm test -- app --skip 無障礙   (all of those except matching ones)
+// Groups that do not overlap may run at the same time in separate terminals.
 //
 // Needs Google Chrome (or set CHROME_PATH). Run `npm run build` first if you
 // changed index.html, js/app.js or css/app.css.
@@ -8,7 +10,7 @@ import path from 'node:path';
 import { launchBrowser, startServer, takeRegisteredTests } from './lib.mjs';
 
 const SUITES = ['generator', 'doodle', 'scanner', 'app', 'offline'];
-const filter = process.argv.slice(2).join(' ').trim();
+const [filter, skip = ''] = process.argv.slice(2).join(' ').split('--skip').map((s) => s.trim());
 
 const server = await startServer();
 const browser = await launchBrowser();
@@ -19,7 +21,7 @@ const started = Date.now();
 try {
     for (const suite of SUITES) {
         await import(`./${suite}.test.mjs`);
-        const tests = takeRegisteredTests().filter((t) => !filter || suite.includes(filter) || t.name.includes(filter));
+        const tests = takeRegisteredTests().filter((t) => (!filter || suite.includes(filter) || t.name.includes(filter)) && !(skip && t.name.includes(skip)));
         if (!tests.length) continue;
         console.log(`\n${suite}.test.mjs`);
         for (const t of tests) {

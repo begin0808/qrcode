@@ -1,7 +1,7 @@
 {
   "name": "studio0808-qr-toolbox",
   "private": true,
-  "version": "2027.1.2",
+  "version": "2027.1.2-2",
   "description": "Studio0808 QR 百寶箱 – static site build (Tailwind CSS, vendored libraries, service worker cache version)",
   "type": "module",
   "scripts": {

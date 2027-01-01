@@ -216,3 +216,81 @@ test('塗鴉風：內容太長時說明原因，不會顯示掃不出來的圖',
         await app.close();
     }
 }, { timeout: 90000 });
+
+test('預設樣式：第一次進產生器就是塗鴉風臺灣圖示（櫻花粉），內容太長時改用標準樣式，不覆蓋使用者的選擇', async ({ browser, server }) => {
+    const app = await openApp(browser, server.url, { defaultStyle: true });
+    const { page } = app;
+    const style = () => page.evaluate(() => [AppState.styleMode, doodleState.look]);
+    try {
+        assert.equal(await page.evaluate(() => typeof DoodleQR), 'undefined', '還沒進產生器就載入了塗鴉引擎');
+        await page.click('#nav-btn-generator');
+        assert.deepEqual(await style(), ['doodle', 'taiwan']);
+        assert.equal(await page.$eval('[data-click="setDoodleLook"][data-arg="taiwan"]', (b) => b.getAttribute('aria-pressed')), 'true');
+        const r = await waitForDoodle(page);
+        assert.equal(r.state, 'ok', r.text);
+        const svg = await page.$eval('#doodle-canvas', (el) => el.innerHTML);
+        assert.ok(svg.includes('#ffc1d3') && !svg.includes('#ffd65c'), '預設填色不是櫻花粉');
+
+        const long = `https://example.com/${'a'.repeat(400)}`;
+        await page.evaluate((url) => { document.getElementById('field-url').value = url; updateQR(); }, long);
+        await page.waitForFunction(() => AppState.styleMode === 'standard', { timeout: 20000 });
+        assert.equal((await page.evaluate(() => __t.scanCheckResult())).state, 'ok');
+        assert.equal(await page.evaluate(() => __t.decodeOptions()), long);
+
+        // A style the visitor picked stays, also after visiting another tab
+        await page.evaluate(() => { document.getElementById('field-url').value = 'https://example.com'; });
+        await page.click('#style-mode-standard');
+        await page.click('#nav-btn-guide');
+        await page.click('#nav-btn-generator');
+        assert.equal((await style())[0], 'standard');
+        assert.deepEqual(app.errors, []);
+    } finally {
+        await app.close();
+    }
+}, { timeout: 120000 });
+
+test('列印模板：四種模板都掃得出來，A4 剛好一頁，文字照原樣顯示，PNG 可下載', async ({ browser, server }) => {
+    const app = await openApp(browser, server.url);
+    const { page } = app;
+    try {
+        await page.evaluate(() => {
+            switchTab('generator');
+            setQRType('wifi');
+            document.getElementById('wifi-ssid').value = 'Cafe <5G> & "友"';
+            document.getElementById('wifi-password').value = 'p@ss;word';
+            updateQR();
+        });
+        await page.evaluate(() => __t.scanCheckResult());
+        const content = await page.evaluate(() => getQRContentString());
+        await page.click('#btn-print-cards');
+        await page.waitForSelector('#print-cards[open]');
+        // A Wi-Fi code opens the Wi-Fi card with its name and password filled in
+        assert.equal(await page.$eval('.card-template-tab[aria-pressed="true"]', (b) => b.dataset.arg), 'wifi');
+        assert.equal(await page.$eval('#card-wifi-hint', (el) => el.classList.contains('hidden')), true);
+        const text = await page.$eval('#card-preview', (el) => el.textContent);
+        assert.ok(text.includes('Cafe <5G> & "友"') && text.includes('p@ss;word'), text);
+
+        for (const [template, copies] of [['table', 4], ['wifi', 4], ['badge', 10], ['sticker', 20]]) {
+            await page.evaluate((t) => setCardTemplate(t), template);
+            assert.equal(await page.$eval('#card-status', (el) => el.dataset.state), 'ok', template);
+            const decoded = await page.evaluate(async () => __t.decodeBlob(await new Promise((done) => { cardCanvas().then((c) => c.toBlob(done)); })));
+            assert.equal(decoded, content, template);
+            await page.evaluate(() => prepareCardPrint());
+            assert.equal(await page.$$eval('#print-sheet use', (els) => els.length), copies, template);
+            const pdf = Buffer.from(await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+            assert.equal((pdf.match(/\/Type\s*\/Page\b(?!s)/g) || []).length, 1, `${template} 不是剛好一頁`);
+        }
+
+        const dir = await captureDownloads(page);
+        await page.click('#btn-card-download');
+        const [file] = await waitForFiles(dir, 1);
+        const png = fs.readFileSync(path.join(dir, path.basename(file)));
+        assert.equal(await decodeFileInPage(page, png, 'image/png'), content);
+
+        await page.click('[data-click="closePrintCards"]');
+        assert.equal(await page.evaluate(() => document.documentElement.classList.contains('printing-cards')), false);
+        assert.deepEqual(app.errors, []);
+    } finally {
+        await app.close();
+    }
+}, { timeout: 120000 });

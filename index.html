@@ -44,10 +44,10 @@
     <script defer src="vendor/barcode-detector-ponyfill.js?v=0df035ef68"></script>
 
     <!-- Custom styles (css/app.css), kept before Tailwind so the cascade order is unchanged -->
-    <link rel="stylesheet" href="css/app.css?v=21d28c22f2">
+    <link rel="stylesheet" href="css/app.css?v=dea35e7439">
 
     <!-- Tailwind CSS, pre-built by `npm run build` (placed last, like the former Play CDN injected style) -->
-    <link rel="stylesheet" href="assets/tailwind.css?v=486b40c62e">
+    <link rel="stylesheet" href="assets/tailwind.css?v=4ed886fcc4">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-300 antialiased selection:bg-brand-500 selection:text-white">
 
@@ -434,6 +434,10 @@
                                 複製圖檔至剪貼簿
                             </button>
                         </div>
+                        <button type="button" id="btn-print-cards" data-click="openPrintCards" aria-haspopup="dialog" class="btn-sun w-full py-2.5 px-3 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8V3h10v5M7 17H5a2 2 0 01-2-2v-5a2 2 0 012-2h14a2 2 0 012 2v5a2 2 0 01-2 2h-2M7 14h10v7H7z"></path></svg>
+                            做成列印模板（桌卡、Wi-Fi、名牌、貼紙）
+                        </button>
                     </div>
                 </div>
 
@@ -465,9 +469,9 @@
                                     </button>
                                 </div>
                                 <div role="group" aria-labelledby="doodle-look-label" class="grid grid-cols-3 gap-2">
-                                    <button type="button" data-click="setDoodleLook" data-arg="doodle" aria-pressed="true" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border border-brand-500 text-brand-700 dark:text-brand-400 dark:bg-stone-900 bg-white">手繪線條</button>
+                                    <button type="button" data-click="setDoodleLook" data-arg="doodle" aria-pressed="false" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border dark:border-stone-800 border-stone-200 dark:text-stone-400 text-stone-600 dark:bg-stone-900 bg-stone-50">手繪線條</button>
                                     <button type="button" data-click="setDoodleLook" data-arg="icons" aria-pressed="false" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border dark:border-stone-800 border-stone-200 dark:text-stone-400 text-stone-600 dark:bg-stone-900 bg-stone-50">可愛圖示</button>
-                                    <button type="button" data-click="setDoodleLook" data-arg="taiwan" aria-pressed="false" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border dark:border-stone-800 border-stone-200 dark:text-stone-400 text-stone-600 dark:bg-stone-900 bg-stone-50">臺灣圖示</button>
+                                    <button type="button" data-click="setDoodleLook" data-arg="taiwan" aria-pressed="true" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border border-brand-500 text-brand-700 dark:text-brand-400 dark:bg-stone-900 bg-white">臺灣圖示</button>
                                 </div>
                             </div>
                             <div>
@@ -482,7 +486,7 @@
                             </div>
                             <div>
                                 <label for="doodle-message" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">手寫文字（選填）</label>
-                                <input type="text" id="doodle-message" maxlength="40" placeholder="hi! scan me" data-input="scheduleDoodle" class="w-full px-3 py-2 rounded-xl text-sm">
+                                <input type="text" id="doodle-message" maxlength="40" placeholder="Hi!" data-input="scheduleDoodle" class="w-full px-3 py-2 rounded-xl text-sm">
                                 <p id="doodle-message-note" class="text-[11px] dark:text-stone-400 text-stone-600 mt-1">只能寫英文字母、數字與常見標點，中文會略過；QR Code 的內容不受影響。</p>
                             </div>
                             <button type="button" id="btn-doodle-shuffle" data-click="shuffleDoodle" class="btn-sun w-full py-2.5 disabled:opacity-50 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5">
@@ -1177,6 +1181,8 @@
                                 <ul class="text-[11px] dark:text-stone-400 text-stone-500 space-y-1 list-disc list-inside">
                                     <li>支援 PNG、SVG (印刷向量無損)、JPEG、WebP 格式。</li>
                                     <li>嵌入 Logo 時系統自動提高容錯率為最高 H (30%)。</li>
+                                    <li>預設為「塗鴉風」臺灣圖示，可隨時切換成標準樣式。</li>
+                                    <li>「列印模板」可做成點餐桌卡、Wi-Fi 小卡、名牌或貼紙，直接印在 A4 紙上。</li>
                                 </ul>
                             </div>
                             <button data-click="switchTab" data-arg="generator" class="w-full py-1.5 px-3 rounded-xl bg-brand-500/10 hover:bg-brand-500/20 text-brand-700 dark:text-brand-400 text-xs font-semibold text-center transition-colors">
@@ -1531,7 +1537,7 @@
 
                 <!-- Version label: written by `npm run build` from package.json -->
                 <p class="text-center text-[11px] dark:text-stone-400 text-stone-600">
-                    目前版本 <span data-app-version class="font-mono">v20270102</span>
+                    目前版本 <span data-app-version class="font-mono">v20270102-2</span>
                     ・<a href="https://github.com/begin0808/qrcode/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand-500">更新紀錄</a>
                 </p>
 
@@ -1563,21 +1569,21 @@
     </footer>
 
     <!-- Icon legend ("圖示說明"): the icons the 可愛圖示 / 臺灣圖示 looks draw from, drawn by js/app.js from the engine's own icon set -->
-    <dialog id="icon-legend" aria-labelledby="icon-legend-title" class="icon-legend glass-panel tint-sun p-0 w-[calc(100%-1.5rem)] max-w-3xl dark:text-stone-100 text-stone-900">
+    <dialog id="icon-legend" aria-labelledby="icon-legend-title" class="icon-legend app-dialog glass-panel tint-sun p-0 w-[calc(100%-1.5rem)] max-w-3xl dark:text-stone-100 text-stone-900">
         <div class="flex flex-col max-h-[86vh]">
             <div class="flex items-start justify-between gap-3 px-4 sm:px-6 pt-4 sm:pt-5 pb-3">
                 <div>
                     <h2 id="icon-legend-title" class="text-lg font-bold">圖示說明</h2>
                     <p class="text-xs leading-relaxed dark:text-stone-300 text-stone-700 mt-1">塗鴉風的「可愛圖示」和「臺灣圖示」會從下面的圖示裡隨機挑選、排進 QR Code，每一張都不一樣；按「換一張」可以重新挑選。</p>
                 </div>
-                <button type="button" data-click="closeIconLegend" aria-label="關閉圖示說明" class="icon-legend-close shrink-0 w-9 h-9 rounded-full flex items-center justify-center">
+                <button type="button" data-click="closeIconLegend" aria-label="關閉圖示說明" class="dialog-close shrink-0 w-9 h-9 rounded-full flex items-center justify-center">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
             <div class="px-4 sm:px-6 pb-3">
                 <div role="group" aria-label="圖示組" class="inline-grid grid-cols-2 gap-2">
-                    <button type="button" data-click="setIconLegendTheme" data-arg="classic" aria-pressed="true" class="icon-legend-tab">可愛圖示</button>
-                    <button type="button" data-click="setIconLegendTheme" data-arg="taiwan" aria-pressed="false" class="icon-legend-tab">臺灣圖示</button>
+                    <button type="button" data-click="setIconLegendTheme" data-arg="classic" aria-pressed="true" class="icon-legend-tab pill-tab">可愛圖示</button>
+                    <button type="button" data-click="setIconLegendTheme" data-arg="taiwan" aria-pressed="false" class="icon-legend-tab pill-tab">臺灣圖示</button>
                 </div>
             </div>
             <div id="icon-legend-body" role="region" aria-label="圖示清單" tabindex="0" class="icon-legend-body overflow-y-auto px-4 sm:px-6 pb-5 space-y-5">
@@ -1585,6 +1591,85 @@
             </div>
         </div>
     </dialog>
+
+    <!-- Print templates ("列印模板"): filled in and drawn by js/app.js from the generator's current QR code -->
+    <dialog id="print-cards" aria-labelledby="print-cards-title" class="app-dialog glass-panel tint-sky p-0 w-[calc(100%-1.5rem)] max-w-4xl dark:text-stone-100 text-stone-900">
+        <div class="max-h-[86vh] overflow-y-auto p-4 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 id="print-cards-title" class="text-lg font-bold">列印模板</h2>
+                    <p class="text-xs leading-relaxed dark:text-stone-300 text-stone-700 mt-1">用目前的 QR Code 做成卡片，直接列印在 A4 紙上，再沿虛線剪下。</p>
+                </div>
+                <button type="button" data-click="closePrintCards" aria-label="關閉列印模板" class="dialog-close shrink-0 w-9 h-9 rounded-full flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div role="group" aria-label="模板" class="flex flex-wrap gap-2">
+                <button type="button" data-click="setCardTemplate" data-arg="table" aria-pressed="true" class="card-template-tab pill-tab">點餐桌卡</button>
+                <button type="button" data-click="setCardTemplate" data-arg="wifi" aria-pressed="false" class="card-template-tab pill-tab">Wi-Fi 小卡</button>
+                <button type="button" data-click="setCardTemplate" data-arg="badge" aria-pressed="false" class="card-template-tab pill-tab">名牌</button>
+                <button type="button" data-click="setCardTemplate" data-arg="sticker" aria-pressed="false" class="card-template-tab pill-tab">貼紙</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="space-y-3">
+                    <p id="card-wifi-hint" class="hidden text-xs leading-relaxed font-semibold text-amber-800 dark:text-amber-300">目前的 QR Code 不是 Wi-Fi 內容，掃了不會自動連線。請先關閉視窗，把內容類型改成「Wi-Fi」並填好名稱和密碼。</p>
+                    <div id="card-title-row">
+                        <label id="card-title-label" for="card-title" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">文字</label>
+                        <input type="text" id="card-title" data-input="updateCard" autocomplete="off" class="w-full px-3 py-2 rounded-xl text-sm">
+                    </div>
+                    <div id="card-subtitle-row">
+                        <label id="card-subtitle-label" for="card-subtitle" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">文字</label>
+                        <input type="text" id="card-subtitle" data-input="updateCard" autocomplete="off" class="w-full px-3 py-2 rounded-xl text-sm">
+                    </div>
+                    <div id="card-footer-row">
+                        <label id="card-footer-label" for="card-footer" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">文字</label>
+                        <input type="text" id="card-footer" data-input="updateCard" autocomplete="off" class="w-full px-3 py-2 rounded-xl text-sm">
+                    </div>
+                    <div id="card-sticker-row">
+                        <label for="card-sticker-size" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">貼紙大小</label>
+                        <select id="card-sticker-size" data-change="updateCard" class="w-full px-3 py-2 rounded-xl text-sm">
+                            <option value="sticker40">小：QR Code 4 公分（一張 A4 共 20 張）</option>
+                            <option value="sticker50">中：QR Code 5 公分（一張 A4 共 12 張）</option>
+                            <option value="sticker60">大：QR Code 6 公分（一張 A4 共 9 張）</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="card-theme" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">底色</label>
+                            <select id="card-theme" data-change="updateCard" class="w-full px-3 py-2 rounded-xl text-sm">
+                                <option value="sakura">櫻花粉</option>
+                                <option value="sun">陽光黃</option>
+                                <option value="mint">薄荷綠</option>
+                                <option value="sky">天空藍</option>
+                                <option value="plain">白色（省墨水）</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="card-copies" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">列印份數</label>
+                            <select id="card-copies" class="w-full px-3 py-2 rounded-xl text-sm">
+                                <option value="fill">排滿一張 A4</option>
+                                <option value="one">只印一份</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="card-decor-row">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold dark:text-stone-300 text-stone-700"><input type="checkbox" id="card-decor" data-change="updateCard" checked class="w-4 h-4"> 加上臺灣小圖示</label>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div id="card-preview" role="img" aria-label="卡片預覽" class="card-preview"></div>
+                    <p id="card-size-note" class="text-xs text-center dark:text-stone-300 text-stone-700"></p>
+                    <p id="card-status" role="status" aria-live="polite" class="text-xs text-center font-semibold"></p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" id="btn-card-print" data-click="printCards" class="btn-sun py-2.5 px-3 font-bold text-sm rounded-xl">列印／另存 PDF</button>
+                <button type="button" id="btn-card-download" data-click="downloadCard" class="btn-ink py-2.5 px-3 font-bold text-sm rounded-xl">下載單張 PNG</button>
+            </div>
+            <p class="text-xs leading-relaxed dark:text-stone-300 text-stone-700">列印時請選 A4 紙、縮放 100%（實際大小）。要 PDF 檔，請在印表機清單選「另存為 PDF」。</p>
+        </div>
+    </dialog>
+    <div id="print-sheet" aria-hidden="true"></div>
 
     <!-- Toast Notification Element -->
     <div id="toast-msg" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 px-4 py-3 dark:bg-stone-900 bg-stone-800 border border-brand-500/50 shadow-2xl rounded-2xl flex items-center gap-3 text-white text-xs font-medium">
@@ -1595,6 +1680,6 @@
     <!-- ========================================================================= -->
     <!-- JAVASCRIPT APPLICATION CORE (js/app.js; deferred, so it runs after the libraries in <head>) -->
     <!-- ========================================================================= -->
-    <script defer src="js/app.js?v=c148ad0a50"></script>
+    <script defer src="js/app.js?v=6492bc2919"></script>
 </body>
 </html>

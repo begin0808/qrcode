@@ -19,15 +19,19 @@ test('離線：造訪過一次後，斷網也能開啟、產生與解碼 QR Code
         await app.page.reload({ waitUntil: 'load' });
         await installPageHelpers(app.page);
         const offline = await app.page.evaluate(async () => {
-            switchTab('generator');
+            switchTab('generator'); // opens on the doodle style: its engine must come from the cache too
+            await __t.wait(300);
+            const doodle = { check: (await __t.scanCheckResult()).state, drawn: !!doodleState.shown, mode: AppState.styleMode };
+            setStyleMode('standard');
             setQRType('text');
             document.getElementById('field-text').value = '離線測試 臺北';
             updateQR();
             const decoded = await __t.decodeOptions();
             const check = await __t.scanCheckResult();
             await getZXingReader(); // lazily loaded library must also come from the cache
-            return { decoded, check: check.state, zxing: typeof ZXing, styled: getComputedStyle(document.body).fontFamily };
+            return { doodle, decoded, check: check.state, zxing: typeof ZXing, styled: getComputedStyle(document.body).fontFamily };
         });
+        assert.deepEqual(offline.doodle, { check: 'ok', drawn: true, mode: 'doodle' }, '離線時畫不出塗鴉');
         assert.equal(offline.decoded, '離線測試 臺北');
         assert.equal(offline.check, 'ok');
         assert.equal(offline.zxing, 'object', '離線時無法載入 ZXing JS');

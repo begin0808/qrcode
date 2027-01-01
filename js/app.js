@@ -70,7 +70,7 @@ const UI_ACTIONS = {
     setPresetLogo: (name) => setPresetLogo(name),
     handleLogoUpload: (arg, event) => handleLogoUpload(event),
     removeLogo: () => removeLogo(),
-    setStyleMode: (mode) => setStyleMode(mode),
+    setStyleMode: (mode) => { styleSource = 'user'; setStyleMode(mode); },
     setDoodleLook: (look) => setDoodleLook(look),
     setDoodleInk: (ink) => setDoodleInk(ink),
     shuffleDoodle: () => renderDoodle(),
@@ -78,6 +78,12 @@ const UI_ACTIONS = {
     setIconLegendTheme: (theme) => setIconLegendTheme(theme),
     closeIconLegend: () => closeIconLegend(),
     scheduleDoodle: () => scheduleDoodle(),
+    openPrintCards: () => openPrintCards(),
+    closePrintCards: () => closePrintCards(),
+    setCardTemplate: (template) => setCardTemplate(template),
+    updateCard: () => updateCard(),
+    printCards: () => printCards(),
+    downloadCard: () => downloadCard(),
     downloadCurrentQR: () => downloadCurrentQR(),
     copyQRImageToClipboard: () => copyQRImageToClipboard(),
     // image → QR
@@ -191,6 +197,8 @@ function switchTab(tabId) {
         // Scroll into view on mobile so the selected tab is always visible
         activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
+
+    if (tabId === 'generator') applyDefaultStyle();
 
     // Camera control on tab switch: automatically turn camera on when entering scanner!
     if (tabId === 'scanner') {
@@ -594,6 +602,9 @@ function confirmScanCheckBeforeExport() {
 // only when this style is chosen and also runs as the workers that search for drawings.
 // Every drawing is decoded here (sharp, small and blurred) before it is shown.
 // =========================================================================
+// The flat colour that goes with each ink, in place of the engine's own yellows (icon-svg.js FILLS).
+// All are light enough to count as paper when scanned.
+const DOODLE_FILLS = { '#000000': '#ffc1d3', '#1c3aa9': '#bfe0ff', '#a81c14': '#ffd3c9', '#0d5a36': '#c6efcf', '#5a2391': '#e0d0ff' };
 const DOODLE_INKS = ['#000000', '#1c3aa9', '#a81c14', '#0d5a36', '#5a2391'];
 // Looks offered on the page: the engine's two styles, and its Icons style with our Taiwan icon set.
 const DOODLE_LOOKS = { doodle: { style: 'doodle', theme: 'classic' }, icons: { style: 'icons', theme: 'classic' }, taiwan: { style: 'icons', theme: 'taiwan' } };
@@ -602,7 +613,7 @@ const DOODLE_RUSH_MS = { doodle: 4000, icons: 1500 };
 const DOODLE_ROUNDS = 3; // searches before giving up on a drawing that scans
 const DOODLE_TYPING_DELAY_MS = 600;
 const doodleState = {
-    look: 'doodle',
+    look: 'taiwan',
     ink: DOODLE_INKS[0],
     job: 0,
     timer: null,
@@ -613,7 +624,30 @@ const doodleState = {
 
 async function getDoodleEngine() {
     if (!window.DoodleQR) await loadScriptOnce(LAZY_SCRIPTS.doodle);
-    return window.DoodleQR.require;
+    const { require } = window.DoodleQR;
+    Object.assign(require('icon-svg.js').FILLS, DOODLE_FILLS);
+    return require;
+}
+
+// Who chose the style: 'default' (nobody yet), 'auto' (the doodle default was applied),
+// 'fallback' (the content did not fit a doodle, so the page went back to the standard style)
+// or 'user'. The default never overrides a choice.
+let styleSource = 'default';
+
+/** The generator opens on the doodle style with Taiwan icons; called when its tab is shown. */
+function applyDefaultStyle() {
+    if (styleSource !== 'default') return;
+    styleSource = 'auto';
+    setStyleMode('doodle');
+}
+
+/** Leaves the doodle style when it was only the default and cannot draw this content. */
+function leaveDefaultDoodle(reason) {
+    if (styleSource !== 'auto') return false;
+    styleSource = 'fallback';
+    setStyleMode('standard');
+    showToast(`${reason}，已改用標準樣式`);
+    return true;
 }
 
 function setStyleMode(mode) {
@@ -638,6 +672,8 @@ function setStyleMode(mode) {
     document.getElementById('doodle-canvas').classList.toggle('hidden', !doodle);
     document.getElementById('qr-preview-wrapper').classList.toggle('p-4', !doodle);
     if (doodle) {
+        clearTimeout(scanCheck.timer); // a check of the standard code must not report on the doodle
+        scanCheck.token++;
         renderDoodle();
     } else {
         doodleState.job++; // drop a drawing still being searched for
@@ -780,7 +816,7 @@ async function renderIconLegend() {
         }
         const { THEMES } = require('icon-art.js');
         const { parse } = require('ink.js');
-        const fill = require('icon-svg.js').FILLS[doodleState.ink] ?? '#ffd65c';
+        const fill = require('icon-svg.js').FILLS[doodleState.ink] ?? DOODLE_FILLS['#000000'];
         const html = iconLegendSections(THEMES, theme).map((section) => {
             const items = section.items.map(({ name, kind }) => {
                 const src = THEMES[theme][kind][name];
@@ -974,6 +1010,7 @@ async function renderDoodle() {
         const { versionFor } = require('icon-page.js');
         const fitting = style === 'icons' ? versionFor(text) !== null : fits(text, 5);
         if (!fitting) {
+            if (leaveDefaultDoodle('內容較長，畫不成塗鴉')) return;
             return fail(style === 'doodle' && versionFor(text) !== null
                 ? '內容太長，畫不成手繪線條。請改用「可愛圖示」，或先用「一鍵縮短網址」縮短。'
                 : '內容太長，畫不成塗鴉 QR Code。請縮短內容或先用「一鍵縮短網址」，或改用標準樣式。');
@@ -998,6 +1035,7 @@ async function renderDoodle() {
         if (current()) fail('這次畫不出可以掃描的塗鴉，請按「換一張」再試，或縮短手寫文字與內容。');
     } catch (e) {
         console.error('Doodle failed:', e);
+        if (current() && leaveDefaultDoodle('塗鴉引擎無法載入')) return;
         if (current()) fail('塗鴉 QR Code 產生失敗：' + (e && e.message ? e.message : e));
     } finally {
         if (job === doodleState.job) shuffle.disabled = false;
@@ -1069,6 +1107,281 @@ async function copyDoodleToClipboard() {
         showToast('複製失敗，請使用下載按鈕');
     }
 }
+
+// =========================================================================
+// Print templates ("列印模板"): puts the generator's current QR code on a table card,
+// Wi-Fi card, name badge or sticker. A card is one SVG in millimetres, so the preview,
+// the A4 print page and the PNG download all show the same drawing.
+// =========================================================================
+const CARD_INK = '#2a1f17';
+const CARD_FONT = "'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif";
+const CARD_PNG_PX_PER_MM = 12; // about 300 dpi
+const CARD_THEMES = { sakura: '#ffd9e3', sun: '#ffe9ae', mint: '#d5f1df', sky: '#d6ebfb', plain: '#ffffff' };
+const CARD_PAGE = { w: 210, h: 296 }; // A4, 1 mm short so rounding never spills onto a second page
+const sticker = (qr, cols, rows) => ({ w: qr + 6, h: qr + 13, cols, rows, qr: { x: 3, y: 3, side: qr } });
+// Sizes in mm. cols × rows is how many fit on an A4 page; `qr` is where the code goes.
+const CARD_SIZES = {
+    table: { w: 105, h: 148, cols: 2, rows: 2, qr: { x: 17.5, y: 42, side: 70 } },
+    wifi: { w: 105, h: 148, cols: 2, rows: 2, qr: { x: 22.5, y: 35, side: 60 } },
+    badge: { w: 90, h: 55, cols: 2, rows: 5, qr: { x: 42.5, y: 7.5, side: 40 } },
+    sticker40: sticker(40, 4, 5),
+    sticker50: sticker(50, 3, 4),
+    sticker60: sticker(60, 3, 3)
+};
+// Text fields of each template: [label, default text, longest text]
+const CARD_TEMPLATES = {
+    table: { title: ['標題', '掃我點餐', 16], subtitle: ['副標題', 'Scan to order', 30], footer: ['底部文字', '歡迎光臨', 30] },
+    wifi: { title: ['標題', '免費 Wi-Fi', 16], subtitle: ['網路名稱', '', 32], footer: ['密碼（留空就不印）', '', 63] },
+    badge: { title: ['姓名', '王小明', 20], subtitle: ['職稱或單位', '', 30], footer: ['底部文字', '掃我看更多', 24] },
+    sticker: { title: ['貼紙文字', '掃我看看', 16] }
+};
+const CARD_FIELDS = ['title', 'subtitle', 'footer'];
+const CARD_DECOR = ['boba', 'xiaolongbao', 'bear', 'pineapplecake', 'plum']; // our own Taiwan icons
+const printCard = { template: 'table', texts: {}, qr: null, decor: [], content: '', token: 0 };
+
+const escapeXml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const cardTextWidth = (() => {
+    let ctx;
+    return (text, size, weight) => {
+        ctx = ctx || document.createElement('canvas').getContext('2d');
+        ctx.font = `${weight} 100px ${CARD_FONT}`;
+        return ctx.measureText(text).width * size / 100;
+    };
+})();
+
+/** Text centred on (x, y), shrunk to fit `max` mm; very long text goes on two lines instead. */
+function cardText(text, x, y, size, max, weight = 700) {
+    const chars = [...text];
+    const fitted = (t) => Math.min(size, size * max / Math.max(cardTextWidth(t, size, weight), 0.01)) * 0.98;
+    let lines = [text];
+    if (fitted(text) < size * 0.55) {
+        const half = Math.ceil(chars.length / 2);
+        const space = chars.reduce((best, c, i) => (c === ' ' && Math.abs(i - half) < Math.abs(best - half) ? i : best), -Infinity);
+        const cut = Math.abs(space - half) <= chars.length / 5 ? space : half;
+        lines = [chars.slice(0, cut).join(''), chars.slice(cut).join('')];
+    }
+    const s = Math.min(...lines.map(fitted));
+    return lines.map((line, i) => {
+        const dy = (i - (lines.length - 1) / 2) * s * 1.2 + s * 0.35;
+        return `<text x="${x}" y="${(y + dy).toFixed(2)}" font-size="${s.toFixed(2)}" font-weight="${weight}" text-anchor="middle" xml:space="preserve">${escapeXml(line)}</text>`;
+    }).join('');
+}
+
+function cardSize() {
+    return CARD_SIZES[printCard.template === 'sticker' ? document.getElementById('card-sticker-size').value : printCard.template];
+}
+
+/** The inside of one card's SVG, in mm from its top left corner. */
+function cardMarkup() {
+    const size = cardSize();
+    const { w, h, qr } = size;
+    const fill = CARD_THEMES[document.getElementById('card-theme').value] || CARD_THEMES.sakura;
+    const [title, subtitle, footer] = CARD_FIELDS.map((f) => (CARD_TEMPLATES[printCard.template][f] ? document.getElementById(`card-${f}`).value.trim() : ''));
+    const inset = { table: 6, wifi: 6, badge: 2.5, sticker: 1 }[printCard.template];
+    const frame = `<rect x="${inset}" y="${inset}" width="${w - 2 * inset}" height="${h - 2 * inset}" rx="${inset > 3 ? 6 : 3}" fill="${fill}" stroke="${CARD_INK}" stroke-width="${inset > 3 ? 0.9 : 0.5}"/>`;
+    const pad = printCard.template === 'sticker' ? 0 : 2;
+    const paper = `<rect x="${qr.x - pad}" y="${qr.y - pad}" width="${qr.side + 2 * pad}" height="${qr.side + 2 * pad}" rx="2.5" fill="#fff"${pad ? ` stroke="${CARD_INK}" stroke-width=".6"` : ''}/>`;
+    const code = `<image x="${qr.x}" y="${qr.y}" width="${qr.side}" height="${qr.side}" href="${printCard.qr}"/>`;
+    const icons = (y, side) => (document.getElementById('card-decor').checked
+        ? printCard.decor.map((svg, i) => svg.replace('<svg ', `<svg x="${(w / 2 + (i - (printCard.decor.length - 1) / 2) * (side + 3) - side / 2).toFixed(2)}" y="${y}" width="${side}" height="${side}" `)).join('')
+        : '');
+    let body = '';
+    if (printCard.template === 'table') {
+        body = cardText(title, w / 2, 19, 12, 85, 900) + cardText(subtitle, w / 2, 32, 5, 82, 500) + icons(117, 12) + cardText(footer, w / 2, 135.5, 4.6, 82, 500);
+    } else if (printCard.template === 'wifi') {
+        const row = (label, value, y) => (value
+            ? `<rect x="14" y="${y}" width="77" height="16" rx="3" fill="#fff" stroke="${CARD_INK}" stroke-width=".5"/>` + cardText(label, w / 2, y + 4, 3, 70, 500) + cardText(value, w / 2, y + 10.6, 5.6, 71, 700)
+            : '');
+        body = cardText(title, w / 2, 20, 11, 85, 900) + row('網路名稱', subtitle, 103) + row('密碼', footer, 121.5);
+    } else if (printCard.template === 'badge') {
+        body = cardText(title, 21.8, subtitle ? 21 : 26, 8.5, 31, 900) + cardText(subtitle, 21.8, 31.5, 3.8, 31, 500) + cardText(footer, 21.8, 44, 3, 31, 500);
+    } else {
+        body = cardText(title, w / 2, h - 5.6, 5, w - 6, 700);
+    }
+    return `<g font-family="${CARD_FONT}" fill="${CARD_INK}">${frame}${body}</g>${paper}${code}`;
+}
+
+function cardSvg() {
+    const { w, h } = cardSize();
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${cardMarkup()}</svg>`;
+}
+
+/** One A4 page: as many copies as fit (or one), with dashed lines to cut along. */
+function cardPageSvg() {
+    const { w, h, cols, rows } = cardSize();
+    const one = document.getElementById('card-copies').value === 'one';
+    const [nx, ny] = one ? [1, 1] : [cols, rows];
+    const x0 = (CARD_PAGE.w - nx * w) / 2;
+    const y0 = (CARD_PAGE.h - ny * h) / 2;
+    let uses = '';
+    let cuts = '';
+    for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) uses += `<use href="#print-card" x="${x0 + c * w}" y="${y0 + r * h}"/>`;
+    for (let c = 0; c <= nx; c++) cuts += `M${x0 + c * w} ${y0}v${ny * h}`;
+    for (let r = 0; r <= ny; r++) cuts += `M${x0} ${y0 + r * h}h${nx * w}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CARD_PAGE.w} ${CARD_PAGE.h}"><defs><g id="print-card">${cardMarkup()}</g></defs>${uses}`
+        + `<path d="${cuts}" fill="none" stroke="#999" stroke-width=".2" stroke-dasharray="2 1.5"/></svg>`;
+}
+
+const loadedImage = async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+};
+
+async function cardCanvas(pxPerMm = CARD_PNG_PX_PER_MM) {
+    const { w, h, qr } = cardSize();
+    const k = pxPerMm;
+    const url = URL.createObjectURL(new Blob([cardSvg().replace('<svg ', `<svg width="${w * k}" height="${h * k}" `)], { type: 'image/svg+xml' }));
+    try {
+        const canvas = Object.assign(document.createElement('canvas'), { width: w * k, height: h * k });
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(await loadedImage(url), 0, 0, canvas.width, canvas.height);
+        // Again on its own: Safari may skip an image nested in an SVG image
+        ctx.drawImage(await loadedImage(printCard.qr), qr.x * k, qr.y * k, qr.side * k, qr.side * k);
+        return canvas;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+function setCardStatus(state, message) {
+    const box = document.getElementById('card-status');
+    box.dataset.state = state;
+    box.textContent = message;
+    box.classList.toggle('text-rose-700', state === 'fail');
+    box.classList.toggle('dark:text-rose-300', state === 'fail');
+}
+
+/** Redraws the preview and reads the finished card back, as the generator does with its codes. */
+async function renderCard() {
+    const token = ++printCard.token;
+    const { w, h, cols, rows, qr } = cardSize();
+    document.getElementById('card-preview').innerHTML = cardSvg();
+    document.getElementById('card-size-note').textContent = `${w / 10} × ${h / 10} 公分，QR Code ${qr.side / 10} 公分，一張 A4 可排 ${cols * rows} 份`;
+    setCardStatus('checking', '掃描檢查中…');
+    try {
+        const detector = await getBarcodeDetector();
+        if (!detector) return setCardStatus('idle', '這個瀏覽器無法自動檢查，印出後請先用手機試掃。');
+        const codes = await detector.detect(await cardCanvas(8));
+        if (token !== printCard.token) return;
+        const ok = codes.some((c) => canonicalLink(c.rawValue) === canonicalLink(printCard.content));
+        if (ok) setCardStatus('ok', '✓ 整張卡片已通過掃描檢查。大量列印前，請先印一張用手機試掃。');
+        else setCardStatus('fail', '✕ 這張卡片掃不出來，請換一張塗鴉或調整 QR Code 樣式。');
+    } catch (e) {
+        console.warn('Card scan check failed:', e);
+        if (token === printCard.token) setCardStatus('idle', '無法自動檢查，印出後請先用手機試掃。');
+    }
+}
+
+function setCardTemplate(template) {
+    printCard.template = CARD_TEMPLATES[template] ? template : 'table';
+    const fields = CARD_TEMPLATES[printCard.template];
+    const saved = printCard.texts[printCard.template] || {};
+    document.querySelectorAll('.card-template-tab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.arg === printCard.template)));
+    CARD_FIELDS.forEach((f) => {
+        document.getElementById(`card-${f}-row`).classList.toggle('hidden', !fields[f]);
+        if (!fields[f]) return;
+        const [label, value, max] = fields[f];
+        document.getElementById(`card-${f}-label`).textContent = label;
+        const input = document.getElementById(`card-${f}`);
+        input.maxLength = max;
+        input.value = saved[f] ?? value;
+    });
+    document.getElementById('card-sticker-row').classList.toggle('hidden', printCard.template !== 'sticker');
+    document.getElementById('card-decor-row').classList.toggle('hidden', printCard.template !== 'table');
+    document.getElementById('card-wifi-hint').classList.toggle('hidden', printCard.template !== 'wifi' || printCard.content.startsWith('WIFI:'));
+    return renderCard();
+}
+
+function updateCard() {
+    const texts = {};
+    CARD_FIELDS.forEach((f) => { texts[f] = document.getElementById(`card-${f}`).value; });
+    printCard.texts[printCard.template] = texts;
+    return renderCard();
+}
+
+const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+});
+
+async function openPrintCards() {
+    if (document.getElementById('scan-check-status').dataset.state === 'checking') return showToast('QR Code 還在產生，請稍候再按一次');
+    const doodle = AppState.styleMode === 'doodle';
+    if (doodle ? !doodleReady() : !confirmScanCheckBeforeExport()) return;
+    try {
+        const blob = doodle
+            ? await doodleBlob('png', 1200)
+            : await new QRCodeStyling({ ...AppState.qrOptions, width: 1200, height: 1200 }).getRawData('png');
+        printCard.qr = await blobToDataUrl(blob);
+        printCard.content = doodle ? doodleState.shown.text : AppState.qrContent;
+        if (!printCard.decor.length) {
+            const require = await getDoodleEngine();
+            const { ICONS } = require('icon-art.js').THEMES.taiwan;
+            const { parse } = require('ink.js');
+            printCard.decor = CARD_DECOR.map((name) => iconLegendSVG(parse, ICONS[name], 'ICONS', CARD_INK, '#ffffff'));
+        }
+    } catch (e) {
+        console.error('Print templates:', e);
+        return showToast('無法開啟列印模板，請檢查網路連線後再試一次');
+    }
+    // Fill in what the generator already knows
+    const value = (id) => document.getElementById(id).value.trim();
+    const type = AppState.currentType;
+    if (type === 'wifi') printCard.texts.wifi = { ...printCard.texts.wifi, subtitle: value('wifi-ssid') || 'My_WiFi', footer: document.getElementById('wifi-encryption').value === 'nopass' ? '' : document.getElementById('wifi-password').value };
+    if (type === 'vcard') printCard.texts.badge = { ...printCard.texts.badge, title: value('vcard-name') || '王小明', subtitle: value('vcard-title') || value('vcard-org'), footer: '掃我加聯絡人' };
+    const dialog = document.getElementById('print-cards');
+    if (!dialog.open) dialog.showModal();
+    return setCardTemplate({ wifi: 'wifi', vcard: 'badge' }[type] || printCard.template);
+}
+
+function closePrintCards() {
+    document.getElementById('print-cards').close();
+}
+
+/** Puts the A4 page where the print stylesheet (css/app.css) shows it alone. */
+function prepareCardPrint() {
+    document.getElementById('print-sheet').innerHTML = cardPageSvg();
+    document.documentElement.classList.add('printing-cards');
+}
+
+const cardScanConfirmed = () => document.getElementById('card-status').dataset.state !== 'fail'
+    || confirm('這張卡片沒有通過掃描檢查，印出後很可能掃不出來。仍要繼續嗎？');
+
+async function printCards() {
+    if (!cardScanConfirmed()) return;
+    prepareCardPrint();
+    await loadedImage(printCard.qr);
+    saveToHistory('列印模板', printCard.content);
+    window.print();
+}
+
+async function downloadCard() {
+    if (!cardScanConfirmed()) return;
+    const canvas = await cardCanvas();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `qrcode_card_${printCard.template}_${Date.now()}.png` });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    saveToHistory('列印模板', printCard.content);
+    showToast('已下載卡片圖檔（PNG，約 300 dpi）');
+}
+
+// The print page stays until the dialog closes: some phones report "printed" before they have read it
+document.getElementById('print-cards')?.addEventListener('close', () => {
+    document.documentElement.classList.remove('printing-cards');
+    document.getElementById('print-sheet').innerHTML = '';
+});
+document.getElementById('print-cards')?.addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) closePrintCards();
+});
 
 function setStyleOption(key, val) {
     if (key === 'dotsType') {
@@ -1340,7 +1653,12 @@ async function handleShortenUrl() {
             urlInput.value = shortUrl;
             textSpan.textContent = shortUrl;
             resultBox.classList.remove('hidden');
-            updateQR();
+            if (styleSource === 'fallback') { // short enough for a doodle now
+                styleSource = 'auto';
+                setStyleMode('doodle');
+            } else {
+                updateQR();
+            }
             saveToHistory('短網址 QR', shortUrl);
             showToast('短網址縮短成功！QR Code 已更新');
         } else {
