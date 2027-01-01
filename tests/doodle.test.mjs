@@ -36,7 +36,7 @@ test('塗鴉風：手繪線條與可愛圖示都能掃描，換墨水後仍能�
         assert.equal((await decodeShownDoodle(page)).toLowerCase(), 'https://begin0808.github.io/qrcode/');
         assert.ok(await page.$eval('#doodle-canvas svg', (svg) => svg.querySelectorAll('path').length > 3));
 
-        await page.click('[data-click="setDoodleLook"][data-arg="icons"]');
+        await page.click('.doodle-look-btn[data-arg="icons"]');
         r = await waitForDoodle(page);
         assert.equal(r.state, 'ok', r.text);
         assert.equal(await page.evaluate(() => doodleState.shown.art.style), 'icons');
@@ -68,10 +68,10 @@ test('塗鴉風：臺灣圖示畫的是臺灣主題，切回可愛圖示會換�
         });
         await page.click('#style-mode-doodle');
         await waitForDoodle(page);
-        await page.click('[data-click="setDoodleLook"][data-arg="taiwan"]');
+        await page.click('.doodle-look-btn[data-arg="taiwan"]');
         let r = await waitForDoodle(page);
         assert.equal(r.state, 'ok', r.text);
-        assert.equal(await page.$eval('[data-click="setDoodleLook"][data-arg="taiwan"]', (b) => b.getAttribute('aria-pressed')), 'true');
+        assert.equal(await page.$eval('.doodle-look-btn[data-arg="taiwan"]', (b) => b.getAttribute('aria-pressed')), 'true');
         assert.equal((await decodeShownDoodle(page)).toLowerCase(), 'https://is.gd/abc123');
         const sets = await page.evaluate(() => {
             const { THEMES } = DoodleQR.require('icon-art.js');
@@ -82,7 +82,7 @@ test('塗鴉風：臺灣圖示畫的是臺灣主題，切回可愛圖示會換�
         assert.ok(sets.drawn.every((n) => sets.taiwan.includes(n)), `出現臺灣主題以外的圖示：${sets.drawn}`);
         assert.ok(sets.drawn.some((n) => !sets.classic.includes(n)), `沒有任何臺灣圖示：${sets.drawn}`);
 
-        await page.click('[data-click="setDoodleLook"][data-arg="icons"]');
+        await page.click('.doodle-look-btn[data-arg="icons"]');
         r = await waitForDoodle(page);
         assert.equal(r.state, 'ok', r.text);
         const drawn = await page.evaluate(() => doodleState.shown.art.doodles.map((d) => d.name));
@@ -140,7 +140,7 @@ test('圖示說明：列出可愛圖示與臺灣圖示的每個圖示，都有�
         assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-icon-legend', '關閉後焦點要回到「圖示說明」按鈕');
 
         // With 臺灣圖示 chosen, the legend opens on the Taiwan set
-        await page.click('[data-click="setDoodleLook"][data-arg="taiwan"]');
+        await page.click('.doodle-look-btn[data-arg="taiwan"]');
         await page.click('#btn-icon-legend');
         await page.waitForSelector('#icon-legend-body [data-icon="boba"]');
         assert.equal((await legend()).tab, 'taiwan');
@@ -202,6 +202,8 @@ test('塗鴉風：內容太長時說明原因，不會顯示掃不出來的圖',
         let r = await waitForDoodle(page);
         assert.equal(r.state, 'fail');
         assert.match(r.text, /可愛圖示/, '應建議改用可愛圖示');
+        const notice = () => page.$$eval('#doodle-long-notice:not(.hidden) button:not(.hidden)', (els) => els.map((b) => b.id.replace('doodle-long-', '')));
+        assert.deepEqual(await notice(), ['shorten', 'icons', 'standard']);
 
         await page.evaluate(() => {
             document.getElementById('field-url').value = 'https://example.com/' + 'a'.repeat(600);
@@ -211,6 +213,10 @@ test('塗鴉風：內容太長時說明原因，不會顯示掃不出來的圖',
         r = await waitForDoodle(page);
         assert.equal(r.state, 'fail');
         assert.equal(await page.$eval('#doodle-canvas', (el) => el.innerHTML), '');
+        assert.deepEqual(await notice(), ['shorten', 'standard']); // too long for the icons as well
+        await page.click('#doodle-long-standard');
+        assert.deepEqual(await notice(), []);
+        assert.equal(await page.evaluate(() => AppState.styleMode), 'standard');
         assert.deepEqual(app.errors, []);
     } finally {
         await app.close();
@@ -225,7 +231,7 @@ test('預設樣式：第一次進產生器就是塗鴉風臺灣圖示（櫻花�
         assert.equal(await page.evaluate(() => typeof DoodleQR), 'undefined', '還沒進產生器就載入了塗鴉引擎');
         await page.click('#nav-btn-generator');
         assert.deepEqual(await style(), ['doodle', 'taiwan']);
-        assert.equal(await page.$eval('[data-click="setDoodleLook"][data-arg="taiwan"]', (b) => b.getAttribute('aria-pressed')), 'true');
+        assert.equal(await page.$eval('.doodle-look-btn[data-arg="taiwan"]', (b) => b.getAttribute('aria-pressed')), 'true');
         const r = await waitForDoodle(page);
         assert.equal(r.state, 'ok', r.text);
         const svg = await page.$eval('#doodle-canvas', (el) => el.innerHTML);
@@ -236,6 +242,15 @@ test('預設樣式：第一次進產生器就是塗鴉風臺灣圖示（櫻花�
         await page.waitForFunction(() => AppState.styleMode === 'standard', { timeout: 20000 });
         assert.equal((await page.evaluate(() => __t.scanCheckResult())).state, 'ok');
         assert.equal(await page.evaluate(() => __t.decodeOptions()), long);
+        // The reason stays on the page, and shortening the link (stubbed here) brings the doodle back
+        assert.match(await page.$eval('#doodle-long-notice:not(.hidden)', (el) => el.textContent), /內容太長.*已先改用標準樣式/s);
+        await page.evaluate(() => { URL_SHORTENERS.forEach((s) => { s.shorten = async () => 'https://is.gd/abc123'; }); });
+        await page.click('#doodle-long-shorten');
+        await page.waitForFunction(() => AppState.styleMode === 'doodle', { timeout: 10000 });
+        const back = await waitForDoodle(page);
+        assert.equal(back.state, 'ok', back.text);
+        assert.equal((await decodeShownDoodle(page)).toLowerCase(), 'https://is.gd/abc123');
+        assert.equal(await page.$eval('#doodle-long-notice', (el) => el.classList.contains('hidden')), true);
 
         // A style the visitor picked stays, also after visiting another tab
         await page.evaluate(() => { document.getElementById('field-url').value = 'https://example.com'; });
@@ -288,7 +303,8 @@ test('列印模板：四種模板都掃得出來，A4 剛好一頁，文字照�
         assert.equal(await decodeFileInPage(page, png, 'image/png'), content);
 
         await page.click('[data-click="closePrintCards"]');
-        assert.equal(await page.evaluate(() => document.documentElement.classList.contains('printing-cards')), false);
+        // The dialog's close event, which clears the print page, comes a moment after the click
+        await page.waitForFunction(() => !document.documentElement.classList.contains('printing-cards') && !document.querySelector('#print-sheet svg'), { timeout: 5000 });
         assert.deepEqual(app.errors, []);
     } finally {
         await app.close();

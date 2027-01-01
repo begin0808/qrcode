@@ -47,7 +47,7 @@
     <link rel="stylesheet" href="css/app.css?v=dea35e7439">
 
     <!-- Tailwind CSS, pre-built by `npm run build` (placed last, like the former Play CDN injected style) -->
-    <link rel="stylesheet" href="assets/tailwind.css?v=4ed886fcc4">
+    <link rel="stylesheet" href="assets/tailwind.css?v=d3140187d6">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-300 antialiased selection:bg-brand-500 selection:text-white">
 
@@ -398,6 +398,17 @@
                             <span id="scan-check-icon" class="hidden shrink-0 font-bold" aria-hidden="true"></span>
                             <span id="scan-check-text">隨時使用手機相機對準此處進行即時測試</span>
                         </p>
+
+                        <!-- Shown while the content is too long for a doodle (updateLongNotice in js/app.js) -->
+                        <div id="doodle-long-notice" role="status" class="hidden mt-4 w-full max-w-xs p-3 rounded-xl border-2 border-amber-500 bg-amber-50 dark:bg-stone-900 text-left space-y-2">
+                            <p class="text-sm font-bold text-amber-900 dark:text-amber-200">內容太長，畫不成塗鴉</p>
+                            <p id="doodle-long-text" class="text-xs leading-relaxed text-stone-800 dark:text-stone-200"></p>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" id="doodle-long-shorten" data-click="handleShortenUrl" class="pill-tab disabled:opacity-60">縮短網址並畫成塗鴉</button>
+                                <button type="button" id="doodle-long-icons" data-click="setDoodleLook" data-arg="taiwan" class="pill-tab disabled:opacity-60">改用臺灣圖示</button>
+                                <button type="button" id="doodle-long-standard" data-click="setStyleMode" data-arg="standard" class="pill-tab disabled:opacity-60">改用標準樣式</button>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Export Controls Card -->
@@ -1537,7 +1548,7 @@
 
                 <!-- Version label: written by `npm run build` from package.json -->
                 <p class="text-center text-[11px] dark:text-stone-400 text-stone-600">
-                    目前版本 <span data-app-version class="font-mono">v20270102-2</span>
+                    目前版本 <span data-app-version class="font-mono">v20270102-3</span>
                     ・<a href="https://github.com/begin0808/qrcode/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand-500">更新紀錄</a>
                 </p>
 
@@ -1680,6 +1691,6 @@
     <!-- ========================================================================= -->
     <!-- JAVASCRIPT APPLICATION CORE (js/app.js; deferred, so it runs after the libraries in <head>) -->
     <!-- ========================================================================= -->
-    <script defer src="js/app.js?v=6492bc2919"></script>
+    <script defer src="js/app.js?v=ec6793a18c"></script>
 </body>
 </html>

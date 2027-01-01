@@ -422,6 +422,7 @@ function buildQrOptions(content) {
 
 function updateQR() {
     if (!AppState.qrInstance) return;
+    updateLongNotice();
     if (AppState.styleMode === 'doodle') return scheduleDoodle();
 
     const content = getQRContentString();
@@ -648,6 +649,31 @@ function leaveDefaultDoodle(reason) {
     setStyleMode('standard');
     showToast(`${reason}，已改用標準樣式`);
     return true;
+}
+
+// About the longest content each doodle style can draw: [letters and digits, Chinese characters]
+const DOODLE_LIMITS = { icons: [260, 85], doodle: [110, 35] };
+
+/** Says, for as long as it is true, that the content is too long for a doodle, and what to do about it. */
+function updateLongNotice() {
+    const box = document.getElementById('doodle-long-notice');
+    const require = window.DoodleQR && window.DoodleQR.require;
+    const doodle = AppState.styleMode === 'doodle';
+    const text = getQRContentString();
+    const { style } = DOODLE_LOOKS[doodleState.look];
+    const iconsFit = !!require && require('icon-page.js').versionFor(text) !== null;
+    const fitting = style === 'icons' ? iconsFit : !!require && require('qr.js').fits(text, 5);
+    const show = !!require && (doodle || styleSource === 'fallback') && !fitting;
+    box.classList.toggle('hidden', !show);
+    if (!show) return;
+    const [letters, chinese] = DOODLE_LIMITS[style];
+    const link = AppState.currentType === 'url' && /^https?:\/\//i.test(text);
+    document.getElementById('doodle-long-text').textContent = `目前 ${[...text].length} 個字，這個塗鴉樣式最多約 ${letters} 個英數字或 ${chinese} 個中文字。`
+        + (doodle ? '' : '已先改用標準樣式。')
+        + (link ? '縮短網址後就能畫成塗鴉。' : '刪減一些文字後就能畫成塗鴉。');
+    document.getElementById('doodle-long-shorten').classList.toggle('hidden', !link);
+    document.getElementById('doodle-long-icons').classList.toggle('hidden', !(doodle && style === 'doodle' && iconsFit));
+    document.getElementById('doodle-long-standard').classList.toggle('hidden', !doodle);
 }
 
 function setStyleMode(mode) {
@@ -1009,6 +1035,7 @@ async function renderDoodle() {
         const { fits } = require('qr.js');
         const { versionFor } = require('icon-page.js');
         const fitting = style === 'icons' ? versionFor(text) !== null : fits(text, 5);
+        updateLongNotice();
         if (!fitting) {
             if (leaveDefaultDoodle('內容較長，畫不成塗鴉')) return;
             return fail(style === 'doodle' && versionFor(text) !== null
@@ -1626,6 +1653,8 @@ async function handleShortenUrl() {
     const urlInput = document.getElementById('field-url');
     const longUrl = urlInput.value.trim();
     const btn = document.getElementById('btn-shorten-url');
+    if (btn.disabled) return; // also started from the "too long for a doodle" notice
+    const noticeBtn = document.getElementById('doodle-long-shorten');
     const resultBox = document.getElementById('short-url-result');
     const textSpan = document.getElementById('short-url-text');
 
@@ -1634,7 +1663,7 @@ async function handleShortenUrl() {
         return;
     }
 
-    btn.disabled = true;
+    btn.disabled = noticeBtn.disabled = true;
     btn.innerHTML = '<span>正在縮短網址中...</span>';
 
     try {
@@ -1668,7 +1697,7 @@ async function handleShortenUrl() {
         console.error(err);
         showToast('縮短網址發生異常，請確認網路連線');
     } finally {
-        btn.disabled = false;
+        btn.disabled = noticeBtn.disabled = false;
         btn.innerHTML = '<span>一鍵縮短網址並產生 QR</span>';
     }
 }
