@@ -458,9 +458,10 @@
                         <div id="doodle-style-options" class="hidden space-y-4">
                             <div>
                                 <span id="doodle-look-label" class="block text-xs font-semibold dark:text-stone-300 text-stone-700 mb-1.5">塗鴉樣式</span>
-                                <div role="group" aria-labelledby="doodle-look-label" class="grid grid-cols-2 gap-2">
+                                <div role="group" aria-labelledby="doodle-look-label" class="grid grid-cols-3 gap-2">
                                     <button type="button" data-click="setDoodleLook" data-arg="doodle" aria-pressed="true" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border border-brand-500 text-brand-700 dark:text-brand-400 dark:bg-stone-900 bg-white">手繪線條</button>
                                     <button type="button" data-click="setDoodleLook" data-arg="icons" aria-pressed="false" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border dark:border-stone-800 border-stone-200 dark:text-stone-400 text-stone-600 dark:bg-stone-900 bg-stone-50">可愛圖示</button>
+                                    <button type="button" data-click="setDoodleLook" data-arg="taiwan" aria-pressed="false" class="doodle-look-btn px-2 py-2 rounded-lg text-xs font-medium border dark:border-stone-800 border-stone-200 dark:text-stone-400 text-stone-600 dark:bg-stone-900 bg-stone-50">臺灣圖示</button>
                                 </div>
                             </div>
                             <div>
@@ -486,7 +487,7 @@
                                 <p>・最適合短網址：內容越短，能畫的空間越大；太長時請先用「一鍵縮短網址」。</p>
                                 <p>・線條比一般 QR Code 細，列印時請印大一點（建議 4 公分以上），並先用手機實際掃過。</p>
                                 <p>・網址的網域會以大寫字母編碼（例如 HTTPS://EXAMPLE.COM），手機開啟時完全相同。</p>
-                                <p>・塗鴉引擎來自 <a href="https://github.com/iarmankhan/doodle-qr" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">doodle-qr</a>（Arman Khan，MIT 授權）。</p>
+                                <p>・塗鴉引擎來自 <a href="https://github.com/iarmankhan/doodle-qr" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">doodle-qr</a>（Arman Khan，MIT 授權）；「臺灣圖示」由本站自行繪製。</p>
                             </div>
                         </div>
 
@@ -1524,7 +1525,7 @@
 
                 <!-- Version label: written by `npm run build` from package.json -->
                 <p class="text-center text-[11px] dark:text-stone-400 text-stone-600">
-                    目前版本 <span data-app-version class="font-mono">v20270101</span>
+                    目前版本 <span data-app-version class="font-mono">v20270101-2</span>
                     ・<a href="https://github.com/begin0808/qrcode/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand-500">更新紀錄</a>
                 </p>
 
@@ -1564,6 +1565,6 @@
     <!-- ========================================================================= -->
     <!-- JAVASCRIPT APPLICATION CORE (js/app.js; deferred, so it runs after the libraries in <head>) -->
     <!-- ========================================================================= -->
-    <script defer src="js/app.js?v=0e6999f066"></script>
+    <script defer src="js/app.js?v=e91a35bf3c"></script>
 </body>
 </html>

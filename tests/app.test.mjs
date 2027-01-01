@@ -204,6 +204,7 @@ test('無障礙檢查（axe-core）：所有分頁與主要狀態，淺色與深
                 ['產生器：掃描檢查失敗', () => { applyPreset('classic'); document.getElementById('fg-color').value = '#eeeeee'; updateQR(); }],
                 ['產生器：塗鴉風', () => { setQRType('url'); setStyleMode('doodle'); }],
                 ['產生器：塗鴉風（可愛圖示）', () => setDoodleLook('icons')],
+                ['產生器：塗鴉風（臺灣圖示）', () => setDoodleLook('taiwan')],
                 ['產生器：回到標準樣式', () => setStyleMode('standard')],
                 ['圖片轉 QR', () => switchTab('image-qr')],
                 ['批次產生結果', () => { switchTab('batch'); document.getElementById('batch-input-text').value = 'https://a.example\nB-002'; generateBatchQRCodes(); }],

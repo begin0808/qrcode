@@ -12,7 +12,7 @@
  *
  * CACHE_VERSION and PRECACHE_URLS are rewritten by `npm run build`.
  */
-const CACHE_VERSION = 'd3f1d199708c';
+const CACHE_VERSION = '9e59512da495';
 // @precache-start
 const PRECACHE_URLS = [
     './',
@@ -29,9 +29,9 @@ const PRECACHE_URLS = [
     './vendor/barcode-detector-ponyfill.js?v=0df035ef68',
     './vendor/zxing_reader.wasm?v=8451d7fe72',
     './vendor/jszip.min.js?v=acc7e41455',
-    './vendor/doodle-qr.js?v=3ef3acfaf6',
+    './vendor/doodle-qr.js?v=b321bce54e',
     './css/app.css?v=cbddcabbe5',
-    './js/app.js?v=0e6999f066'
+    './js/app.js?v=e91a35bf3c'
 ];
 // @precache-end
 

@@ -592,6 +592,8 @@ function confirmScanCheckBeforeExport() {
 // Every drawing is decoded here (sharp, small and blurred) before it is shown.
 // =========================================================================
 const DOODLE_INKS = ['#000000', '#1c3aa9', '#a81c14', '#0d5a36', '#5a2391'];
+// Looks offered on the page: the engine's two styles, and its Icons style with our Taiwan icon set.
+const DOODLE_LOOKS = { doodle: { style: 'doodle', theme: 'classic' }, icons: { style: 'icons', theme: 'classic' }, taiwan: { style: 'icons', theme: 'taiwan' } };
 const DOODLE_SEARCH_MS = { doodle: 4500, icons: 2200 }; // as in the original page
 const DOODLE_RUSH_MS = { doodle: 4000, icons: 1500 };
 const DOODLE_ROUNDS = 3; // searches before giving up on a drawing that scans
@@ -642,7 +644,7 @@ function setStyleMode(mode) {
 }
 
 function setDoodleLook(look) {
-    doodleState.look = look === 'icons' ? 'icons' : 'doodle';
+    doodleState.look = DOODLE_LOOKS[look] ? look : 'doodle';
     document.querySelectorAll('.doodle-look-btn').forEach((btn) => {
         const on = btn.dataset.arg === doodleState.look;
         btn.setAttribute('aria-pressed', String(on));
@@ -656,7 +658,7 @@ function setDoodleLook(look) {
         btn.classList.toggle('dark:text-stone-400', !on);
         btn.classList.toggle('bg-stone-50', !on);
     });
-    document.getElementById('doodle-message').placeholder = doodleState.look === 'icons' ? 'Hi!' : 'hi! scan me';
+    document.getElementById('doodle-message').placeholder = DOODLE_LOOKS[doodleState.look].style === 'icons' ? 'Hi!' : 'hi! scan me';
     renderDoodle();
 }
 
@@ -693,7 +695,7 @@ function doodleMessage(require, text) {
             : '只能寫英文字母、數字與常見標點，中文會略過；QR Code 的內容不受影響。';
     }
     if (typed) return typed;
-    if (doodleState.look === 'icons') return 'Hi!';
+    if (DOODLE_LOOKS[doodleState.look].style === 'icons') return 'Hi!';
     let host = '';
     try { host = new URL(text).hostname.replace(/^www\./, ''); } catch (e) { /* not a link */ }
     return host && writable(host) === host && host.length <= 30 ? `hi! visit ${host}` : 'hi! scan me';
@@ -717,6 +719,7 @@ async function findDoodlePages(require, job) {
     const id = ++doodleState.errand;
     const workers = doodleWorkers();
     if (!workers.length) {
+        require('icon-art.js').useTheme(job.theme); // the workers do this themselves
         return require('search.js').search(job, () => doodleState.errand === id, () => false);
     }
     const lists = await Promise.all(workers.map((worker) => new Promise((done) => {
@@ -806,6 +809,7 @@ async function renderDoodle() {
     const current = () => job === doodleState.job && AppState.styleMode === 'doodle';
     const text = getQRContentString();
     const look = doodleState.look;
+    const { style, theme } = DOODLE_LOOKS[look];
     const shuffle = document.getElementById('btn-doodle-shuffle');
     const box = document.getElementById('doodle-canvas');
     const fail = (message) => {
@@ -826,15 +830,15 @@ async function renderDoodle() {
         if (!current()) return;
         const { fits } = require('qr.js');
         const { versionFor } = require('icon-page.js');
-        const fitting = look === 'icons' ? versionFor(text) !== null : fits(text, 5);
+        const fitting = style === 'icons' ? versionFor(text) !== null : fits(text, 5);
         if (!fitting) {
-            return fail(look === 'doodle' && versionFor(text) !== null
+            return fail(style === 'doodle' && versionFor(text) !== null
                 ? '內容太長，畫不成手繪線條。請改用「可愛圖示」，或先用「一鍵縮短網址」縮短。'
                 : '內容太長，畫不成塗鴉 QR Code。請縮短內容或先用「一鍵縮短網址」，或改用標準樣式。');
         }
         const message = doodleMessage(require, text);
         for (let round = 0; round < DOODLE_ROUNDS && current(); round++) {
-            const pages = await findDoodlePages(require, { text, message, look, ms: DOODLE_SEARCH_MS[look], rush: DOODLE_RUSH_MS[look] });
+            const pages = await findDoodlePages(require, { text, message, look: style, theme, ms: DOODLE_SEARCH_MS[style], rush: DOODLE_RUSH_MS[style] });
             for (const art of pages) {
                 if (!current()) return;
                 if (await doodleScans(require, art, doodleState.ink, text)) {
@@ -1579,7 +1583,7 @@ const SCAN_FORMATS = ['qr_code', 'data_matrix', 'aztec', 'ean_13', 'ean_8', 'cod
 const LAZY_SCRIPTS = {
     zxing: 'vendor/zxing-library.min.js?v=3ede94153f',
     jszip: 'vendor/jszip.min.js?v=acc7e41455',
-    doodle: 'vendor/doodle-qr.js?v=3ef3acfaf6'
+    doodle: 'vendor/doodle-qr.js?v=b321bce54e'
 };
 const lazyScriptPromises = {};
 

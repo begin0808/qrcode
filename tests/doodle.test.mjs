@@ -58,6 +58,41 @@ test('塗鴉風：手繪線條與可愛圖示都能掃描，換墨水後仍能�
     }
 }, { timeout: 120000 });
 
+test('塗鴉風：臺灣圖示畫的是臺灣主題，切回可愛圖示會換回原本的圖示', async ({ browser, server }) => {
+    const app = await openApp(browser, server.url);
+    const { page } = app;
+    try {
+        await page.evaluate(() => {
+            switchTab('generator');
+            document.getElementById('field-url').value = 'https://is.gd/abc123';
+        });
+        await page.click('#style-mode-doodle');
+        await waitForDoodle(page);
+        await page.click('[data-click="setDoodleLook"][data-arg="taiwan"]');
+        let r = await waitForDoodle(page);
+        assert.equal(r.state, 'ok', r.text);
+        assert.equal(await page.$eval('[data-click="setDoodleLook"][data-arg="taiwan"]', (b) => b.getAttribute('aria-pressed')), 'true');
+        assert.equal((await decodeShownDoodle(page)).toLowerCase(), 'https://is.gd/abc123');
+        const sets = await page.evaluate(() => {
+            const { THEMES } = DoodleQR.require('icon-art.js');
+            const names = (theme) => Object.values(THEMES[theme]).flatMap((set) => Object.keys(set));
+            return { taiwan: names('taiwan'), classic: names('classic'), drawn: doodleState.shown.art.doodles.map((d) => d.name) };
+        });
+        assert.ok(sets.drawn.length > 5, `圖示太少：${sets.drawn}`);
+        assert.ok(sets.drawn.every((n) => sets.taiwan.includes(n)), `出現臺灣主題以外的圖示：${sets.drawn}`);
+        assert.ok(sets.drawn.some((n) => !sets.classic.includes(n)), `沒有任何臺灣圖示：${sets.drawn}`);
+
+        await page.click('[data-click="setDoodleLook"][data-arg="icons"]');
+        r = await waitForDoodle(page);
+        assert.equal(r.state, 'ok', r.text);
+        const drawn = await page.evaluate(() => doodleState.shown.art.doodles.map((d) => d.name));
+        assert.ok(drawn.every((n) => sets.classic.includes(n)), `可愛圖示混入臺灣圖示：${drawn}`);
+        assert.deepEqual(app.errors, []);
+    } finally {
+        await app.close();
+    }
+}, { timeout: 120000 });
+
 test('塗鴉風：中文文字內容、手寫文字略過中文、下載 SVG 與 PNG 都能解碼', async ({ browser, server }) => {
     const app = await openApp(browser, server.url);
     const { page } = app;

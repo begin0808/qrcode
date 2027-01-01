@@ -1,7 +1,7 @@
 # Studio0808 QR 百寶箱 (All-in-One QR Code Toolkit)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270101-emerald?style=for-the-badge" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270101--2-emerald?style=for-the-badge" alt="Version"></a>
   <a href="https://github.com/begin0808/qrcode/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/begin0808/qrcode/test.yml?branch=main&label=Tests&style=for-the-badge" alt="Tests"></a>
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
@@ -48,7 +48,7 @@
    - 獨立角落定位點調色。
    - 內建熱門社群 Logo（LINE、Facebook、Instagram、YouTube、GitHub）及支援自訂上傳 Logo 圖示。
    - 8 款預設高質感風格範本（經典黑白、翡翠科技、星幻炫紫、日落暮光、極光冰藍、奢華金箔、賽博螢光、甜心粉彩）一鍵套用。
-   - **塗鴉風**：手繪線條或可愛圖示組成的 QR Code，圖案本身就是 QR Code 的一部分，仍然可以掃描；5 種墨水顏色、可加英文手寫字、「換一張」隨機重畫。每張圖顯示前都會自動試掃。塗鴉引擎來自 [doodle-qr](https://github.com/iarmankhan/doodle-qr)（Arman Khan，MIT 授權，見 `third_party/doodle-qr/`）。
+   - **塗鴉風**：手繪線條、可愛圖示或臺灣圖示（珍奶、小籠包、鳳梨酥、101、天燈、臺灣黑熊等，本站自行繪製）組成的 QR Code，圖案本身就是 QR Code 的一部分，仍然可以掃描；5 種墨水顏色、可加英文手寫字、「換一張」隨機重畫。每張圖顯示前都會自動試掃。塗鴉引擎來自 [doodle-qr](https://github.com/iarmankhan/doodle-qr)（Arman Khan，MIT 授權，見 `third_party/doodle-qr/`）。臺灣圖示放在 `src/doodle/taiwan-art.js`，打包時替換引擎的圖示組，原作者的檔案不做修改。
 
 2. **⚡ 8 大內容格式支援 & 智慧短網址**：
    - 支援：**網址 (URL)**、**純文字**、**Wi-Fi 連線分享**、**電子名片 (vCard)**、**Email 預設信件**、**電話/簡訊**、**社群個人頁面**、**Google 地圖導航**。
@@ -145,7 +145,7 @@
   * Independent corner finder color customization.
   * Embedded popular brand icons (LINE, Facebook, Instagram, YouTube, GitHub) + custom logo upload with size and margin controls.
   * 8 Curated one-click style presets.
-  * **Doodle style**: QR codes made of hand-drawn lines or cute icons that still scan, using the engine of [doodle-qr](https://github.com/iarmankhan/doodle-qr) by Arman Khan (MIT, vendored in `third_party/doodle-qr/`). Every drawing is decoded before it is shown.
+  * **Doodle style**: QR codes made of hand-drawn lines or cute icons that still scan, using the engine of [doodle-qr](https://github.com/iarmankhan/doodle-qr) by Arman Khan (MIT, vendored in `third_party/doodle-qr/`). Every drawing is decoded before it is shown. The Taiwan icon set (bubble tea, xiaolongbao, Taipei 101, sky lanterns...) is our own, in `src/doodle/`, swapped in at build time without editing the vendored engine.
 * **⚡ 8 Content Types & Smart URL Shortening**:
   * Supports URL, Plain Text, Wi-Fi Setup, vCard (Contact), Email, Phone/SMS, Social Links, and Google Maps location.
   * Built-in one-click URL shortener to reduce QR density for faster scanning.
