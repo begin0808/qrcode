@@ -74,6 +74,9 @@ const UI_ACTIONS = {
     setDoodleLook: (look) => setDoodleLook(look),
     setDoodleInk: (ink) => setDoodleInk(ink),
     shuffleDoodle: () => renderDoodle(),
+    openIconLegend: () => openIconLegend(),
+    setIconLegendTheme: (theme) => setIconLegendTheme(theme),
+    closeIconLegend: () => closeIconLegend(),
     scheduleDoodle: () => scheduleDoodle(),
     downloadCurrentQR: () => downloadCurrentQR(),
     copyQRImageToClipboard: () => copyQRImageToClipboard(),
@@ -674,6 +677,145 @@ function setDoodleInk(ink) {
     });
     recolourDoodle();
 }
+
+// ----- Icon legend ("圖示說明") -----
+// Shows every icon the 可愛圖示 / 臺灣圖示 looks can draw, with its Chinese name. The icons
+// come from the engine's own set (icon-art.js THEMES), so the legend follows any change to it.
+const DOODLE_ICON_NAMES = {
+    // classic (doodle-qr)
+    mug: '馬克杯', envelope: '信封', bulb: '燈泡', key: '鑰匙', heart: '愛心', star: '星星', moon: '月亮',
+    umbrella: '雨傘', house: '房子', cactus: '仙人掌', mushroom: '蘑菇', flag: '旗子', bolt: '閃電',
+    clock: '時鐘', fish: '魚', anchor: '船錨', icecream: '甜筒', cherry: '櫻桃', apple: '蘋果', bell: '鈴鐺',
+    leaf: '葉子', raincloud: '雨雲', crown: '皇冠', gem: '寶石', dice: '骰子', ghost: '小幽靈', plane: '紙飛機',
+    sailboat: '帆船', balloon: '氣球', cupcake: '杯子蛋糕', pencil: '鉛筆', headphones: '耳機', note: '音符',
+    sun: '太陽', magnet: '磁鐵', melon: '西瓜', smile: '笑臉', cat: '貓咪', donut: '甜甜圈', planet: '行星',
+    bubble: '對話框', trophy: '獎盃', hourglass: '沙漏', flask: '燒瓶', tent: '帳篷', lollipop: '棒棒糖',
+    mitten: '手套', shirt: 'T 恤', lock: '鎖頭', toast: '吐司', chick: '小雞',
+    sparkle: '星芒', little_heart: '小愛心', ring: '圓圈', plus: '十字', blossom: '小花', drop: '水滴',
+    arrow: '箭頭', pill: '膠囊', smallmoon: '小月亮',
+    bicycle: '腳踏車', whale: '鯨魚', bus: '公車', dachshund: '臘腸狗', boat: '輪船',
+    lighthouse: '燈塔', rocket: '火箭', sundae: '聖代', pineapple: '鳳梨',
+    television: '電視', camera: '相機', robot: '機器人', gift: '禮物', picture: '畫框', flower: '花朵',
+    bigsun: '大太陽', cottage: '小屋', snail: '蝸牛', bag: '提袋', alarm: '鬧鐘', washer: '洗衣機',
+    // Taiwan (src/doodle/taiwan-art.js)
+    boba: '珍珠奶茶', xiaolongbao: '小籠包', pineapplecake: '鳳梨酥', skylantern: '天燈', mangoice: '芒果冰',
+    teaegg: '茶葉蛋', sausage: '烤香腸', waxapple: '蓮霧', bear: '臺灣黑熊', leopardcat: '石虎',
+    beefnoodle: '牛肉麵', temple: '廟宇', redenvelope: '紅包', mountain: '玉山', island: '臺灣島', plum: '梅花',
+    typhoon: '颱風', teacup: '熱茶', envelopehost: '紅包袋', lanternhost: '燈籠', bobahost: '手搖杯',
+    templehost: '廟門', steamerhost: '蒸籠', scooter: '機車', hsr: '高鐵', magpie: '臺灣藍鵲',
+    taipei101: '臺北 101', tanghulu: '糖葫蘆'
+};
+// Drawing box of each kind of icon, in QR modules, centred on 0 (as icon-page.js places them;
+// SMALL gets a roomier box so its few modules do not look oversized next to the others).
+const DOODLE_ICON_BOX = { ICONS: [12, 12], SMALL: [9, 9], HOSTS: [16, 16], WIDE: [24, 12], TALL: [12, 24] };
+const DOODLE_ICON_PEN = 0.84; // icon-page.js PEN / POINT
+const DOODLE_ICON_POINT = 1.1;
+const DOODLE_ICON_SLIP = '0.3 0.26'; // icon-svg.js: the colour is printed a little off its outline
+const iconLegend = { theme: 'classic', drawn: new Map() }; // drawn: "theme|ink" → HTML
+
+/** One icon as SVG, painted like icon-svg.js paints it in a code; a host gets the QR corner it frames. */
+function iconLegendSVG(parse, src, kind, ink, fill) {
+    const [w, h] = DOODLE_ICON_BOX[kind];
+    const trace = ({ pts, closed }) => (pts.length === 1
+        ? `M${pts[0][0]} ${pts[0][1]}h.01`
+        : `M${pts.map(([x, y]) => `${x} ${y}`).join('L')}${closed ? 'Z' : ''}`);
+    const strokes = src.split('/').map((part) => part.trim()).filter(Boolean).map((s) => {
+        const mark = '#*~'.includes(s[0]) ? s[0] : '';
+        const [stroke] = parse(mark ? s.slice(1) : s);
+        return { ...stroke, mark };
+    });
+    const colour = strokes.filter((s) => s.mark === '#' || s.mark === '~').map((s) => trace({ ...s, closed: true })).join('');
+    const solid = strokes.filter((s) => s.mark === '*').map(trace).join('');
+    const lines = strokes.filter((s) => s.mark !== '~' && s.pts.length > 1).map(trace).join('');
+    const dots = strokes.filter((s) => s.mark !== '~' && s.pts.length === 1).map(trace).join('');
+    const corner = kind === 'HOSTS'
+        ? `<path fill="#fff" d="M-3.5 -3.5h7v7h-7z"/><path fill="${ink}" fill-rule="evenodd" d="M-3.5 -3.5h7v7h-7zM-2.5 -2.5v5h5v-5zM-1.5 -1.5h3v3h-3z"/>`
+        : '';
+    const pad = 0.8;
+    return `<svg viewBox="${-w / 2 - pad} ${-h / 2 - pad} ${w + 2 * pad} ${h + 2 * pad}" aria-hidden="true" focusable="false">`
+        + `<path fill="${fill}" fill-rule="evenodd" transform="translate(${DOODLE_ICON_SLIP})" d="${colour}"/>`
+        + `<path fill="${ink}" d="${solid}"/>`
+        + `<g fill="none" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="${DOODLE_ICON_PEN}" d="${lines}"/><path stroke-width="${DOODLE_ICON_POINT}" d="${dots}"/></g>`
+        + corner + '</svg>';
+}
+
+/** The legend's sections for a theme: what it draws itself, then (Taiwan) the classic icons it mixes in. */
+function iconLegendSections(themes, theme) {
+    const set = themes[theme];
+    const classic = themes.classic;
+    const own = (kind) => Object.keys(set[kind]).filter((name) => theme === 'classic' || !(name in classic[kind])).map((name) => ({ name, kind }));
+    const lent = (kind) => (theme === 'classic' ? [] : Object.keys(set[kind]).filter((name) => name in classic[kind]).map((name) => ({ name, kind })));
+    const sections = [
+        { title: '一般圖示', note: '散布在 QR Code 裡的主要圖案。', items: own('ICONS') },
+        { title: '大圖示', note: '會框住 QR Code 角落的定位方塊（圖中的黑色方框）。', items: own('HOSTS') },
+        { title: '橫向與直向圖示', note: 'QR Code 有足夠空間時才會出現。', items: [...own('WIDE'), ...own('TALL')] }
+    ];
+    if (theme === 'classic') {
+        sections.push({ title: '點綴小圖', note: '用來填補小空隙。', items: own('SMALL') });
+    } else {
+        sections.push({
+            title: '也會穿插的可愛圖示',
+            note: '臺灣圖示會搭配這幾個可愛圖示，以及「可愛圖示」裡的點綴小圖。',
+            items: [...lent('ICONS'), ...lent('HOSTS'), ...lent('WIDE'), ...lent('TALL')]
+        });
+    }
+    return sections.filter((section) => section.items.length);
+}
+
+async function renderIconLegend() {
+    const body = document.getElementById('icon-legend-body');
+    const theme = iconLegend.theme;
+    document.querySelectorAll('.icon-legend-tab').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.arg === theme));
+    });
+    const key = `${theme}|${doodleState.ink}`;
+    if (!iconLegend.drawn.has(key)) {
+        let require;
+        try {
+            require = await getDoodleEngine();
+        } catch (err) {
+            console.warn('Icon legend: engine failed to load', err);
+            body.innerHTML = '<p class="text-sm font-semibold text-red-700 dark:text-red-300">圖示載入失敗，請檢查網路連線後再試一次。</p>';
+            return;
+        }
+        const { THEMES } = require('icon-art.js');
+        const { parse } = require('ink.js');
+        const fill = require('icon-svg.js').FILLS[doodleState.ink] ?? '#ffd65c';
+        const html = iconLegendSections(THEMES, theme).map((section) => {
+            const items = section.items.map(({ name, kind }) => {
+                const src = THEMES[theme][kind][name];
+                return `<li class="icon-legend-item" data-icon="${name}">${iconLegendSVG(parse, src, kind, doodleState.ink, fill)}<span>${DOODLE_ICON_NAMES[name] ?? name}</span></li>`;
+            }).join('');
+            return `<section><h3 class="text-sm font-bold">${section.title}<span class="ml-1.5 text-xs font-semibold dark:text-stone-300 text-stone-700">${section.items.length} 個</span></h3>`
+                + `<p class="text-xs dark:text-stone-300 text-stone-700 mt-0.5 mb-2.5">${section.note}</p><ul class="icon-legend-grid" role="list">${items}</ul></section>`;
+        }).join('');
+        iconLegend.drawn.set(key, html);
+    }
+    if (iconLegend.theme !== theme) return; // switched again while the engine loaded
+    body.innerHTML = iconLegend.drawn.get(key);
+    body.scrollTop = 0;
+}
+
+function openIconLegend() {
+    const dialog = document.getElementById('icon-legend');
+    iconLegend.theme = DOODLE_LOOKS[doodleState.look].theme === 'taiwan' ? 'taiwan' : 'classic';
+    if (!dialog.open) dialog.showModal();
+    return renderIconLegend();
+}
+
+function setIconLegendTheme(theme) {
+    iconLegend.theme = theme === 'taiwan' ? 'taiwan' : 'classic';
+    return renderIconLegend();
+}
+
+function closeIconLegend() {
+    document.getElementById('icon-legend').close();
+}
+
+// Clicking the dim backdrop (outside the card) closes the legend; Esc closes it natively.
+document.getElementById('icon-legend')?.addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) closeIconLegend();
+});
 
 function scheduleDoodle() {
     if (AppState.styleMode !== 'doodle') return;

@@ -93,6 +93,66 @@ test('塗鴉風：臺灣圖示畫的是臺灣主題，切回可愛圖示會換�
     }
 }, { timeout: 120000 });
 
+test('圖示說明：列出可愛圖示與臺灣圖示的每個圖示，都有中文名稱，按 Esc 關閉', async ({ browser, server }) => {
+    const app = await openApp(browser, server.url);
+    const { page } = app;
+    const legend = () => page.evaluate(() => ({
+        open: document.getElementById('icon-legend').open,
+        tab: document.querySelector('.icon-legend-tab[aria-pressed="true"]').dataset.arg,
+        icons: [...document.querySelectorAll('#icon-legend-body .icon-legend-item')].map((li) => ({
+            id: li.dataset.icon,
+            label: li.querySelector('span').textContent,
+            drawn: li.querySelectorAll('svg path[d]:not([d=""])').length,
+        })),
+    }));
+    try {
+        await page.evaluate(() => switchTab('generator'));
+        await page.click('#style-mode-doodle');
+        await page.click('#btn-icon-legend');
+        await page.waitForSelector('#icon-legend-body .icon-legend-item');
+        const expected = await page.evaluate(() => {
+            const { THEMES } = DoodleQR.require('icon-art.js');
+            const names = (theme, kinds) => kinds.flatMap((kind) => Object.keys(THEMES[theme][kind]));
+            return {
+                classic: names('classic', ['ICONS', 'SMALL', 'HOSTS', 'WIDE', 'TALL']),
+                // the Taiwan page lists its own icons and the classic ones it mixes in, not the shared fillers
+                taiwan: names('taiwan', ['ICONS', 'HOSTS', 'WIDE', 'TALL']),
+            };
+        });
+        const check = (r, theme) => {
+            assert.equal(r.open, true);
+            assert.equal(r.tab, theme);
+            assert.deepEqual(r.icons.map((i) => i.id).sort(), [...expected[theme]].sort(), `${theme} 的圖示不完整`);
+            const unnamed = r.icons.filter((i) => !/[\u4e00-\u9fff]/.test(i.label)).map((i) => i.id);
+            assert.deepEqual(unnamed, [], '沒有中文名稱的圖示');
+            assert.deepEqual(r.icons.filter((i) => i.drawn === 0).map((i) => i.id), [], '沒有畫出來的圖示');
+        };
+        check(await legend(), 'classic'); // 手繪線條 is chosen: the legend opens on 可愛圖示
+
+        await page.click('.icon-legend-tab[data-arg="taiwan"]');
+        await page.waitForSelector('#icon-legend-body [data-icon="boba"]');
+        const taiwan = await legend();
+        check(taiwan, 'taiwan');
+        assert.ok(taiwan.icons.some((i) => i.label === '珍珠奶茶'));
+
+        await page.keyboard.press('Escape');
+        assert.equal(await page.evaluate(() => document.getElementById('icon-legend').open), false);
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-icon-legend', '關閉後焦點要回到「圖示說明」按鈕');
+
+        // With 臺灣圖示 chosen, the legend opens on the Taiwan set
+        await page.click('[data-click="setDoodleLook"][data-arg="taiwan"]');
+        await page.click('#btn-icon-legend');
+        await page.waitForSelector('#icon-legend-body [data-icon="boba"]');
+        assert.equal((await legend()).tab, 'taiwan');
+        await page.click('[data-click="closeIconLegend"]');
+        assert.equal(await page.evaluate(() => document.getElementById('icon-legend').open), false);
+        await waitForDoodle(page);
+        assert.deepEqual(app.errors, []);
+    } finally {
+        await app.close();
+    }
+}, { timeout: 120000 });
+
 test('塗鴉風：中文文字內容、手寫文字略過中文、下載 SVG 與 PNG 都能解碼', async ({ browser, server }) => {
     const app = await openApp(browser, server.url);
     const { page } = app;
