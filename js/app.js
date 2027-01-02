@@ -160,7 +160,8 @@ function countVisit() {
 /** Shows the total in the footer; it stays hidden when offline, blocked or still zero. */
 async function showVisitCount() {
     try {
-        const response = await fetch(`${VISIT_COUNTER}/counter/TOTAL.json`);
+        // GoatCounter's own cache is up to 4 hours old; no-store keeps the browser from adding 4 more
+        const response = await fetch(`${VISIT_COUNTER}/counter/TOTAL.json`, { cache: 'no-store' });
         if (!response.ok) return;
         const total = Number(String((await response.json()).count).replace(/\D/g, '')); // "1 884"
         if (!total) return;
