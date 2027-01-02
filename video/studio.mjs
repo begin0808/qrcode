@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { launchBrowser, startServer } from '../tests/lib.mjs';
 
-const WIDTH = 1280, HEIGHT = 648; // the page; captions get their own strip below it (1920 x 1080 in all)
+// The page is 1280 x 648 unless a unit needs a larger window of the same shape; captions get their
+// own strip below it (1920 x 1080 in all). Cards, pointer and notes grow with the window.
+const WIDTH = 1280, HEIGHT = 648;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** In the page: a pointer, click rings, title cards and a zooming camera. All of it lies above dialogs. */
@@ -14,6 +16,9 @@ function installStage() {
     stage.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none;color:#2a1f17;font-family:Outfit,"Noto Sans TC",sans-serif';
     stage.innerHTML = '<div id="st-note" style="position:absolute;opacity:0;transition:opacity .3s;background:#ffc24d;border:3px solid #2a1f17;border-radius:14px;box-shadow:4px 4px 0 #2a1f17;padding:8px 18px;font-weight:800;font-size:22px"></div><div id="st-card" style="position:absolute;inset:0;opacity:0;transition:opacity .45s;background:#fff8e9 radial-gradient(#ecd9b4 1.4px,transparent 1.5px) 0 0/22px 22px"></div><svg id="st-cursor" width="36" height="36" viewBox="0 0 24 24" style="position:absolute;left:0;top:0;transition:transform .55s cubic-bezier(.4,0,.2,1);filter:drop-shadow(1px 2px 1px #0005)"><path d="M4 2l15 11-7 1-4 7z" fill="#fff" stroke="#2a1f17" stroke-width="1.8" stroke-linejoin="round"/></svg>';
     document.documentElement.append(stage);
+    const k = innerWidth / 1280;
+    stage.querySelector('#st-card').style.zoom = stage.querySelector('#st-note').style.zoom = k;
+    for (const side of ['width', 'height']) stage.querySelector('#st-cursor').setAttribute(side, 36 * k);
     stage.showPopover();
     document.documentElement.style.overflow = 'hidden';
     document.body.style.transformOrigin = '0 0';
@@ -21,16 +26,16 @@ function installStage() {
     const $ = (id) => stage.querySelector(id);
     window.stage = {
         raise() { stage.hidePopover(); stage.showPopover(); }, // above a dialog that has just opened
-        cursor(x, y) { $('#st-cursor').style.transform = `translate(${x - 5}px,${y - 3}px)`; },
+        cursor(x, y) { $('#st-cursor').style.transform = `translate(${x - 5 * k}px,${y - 3 * k}px)`; },
         cursorShown(on) { $('#st-cursor').style.opacity = on ? 1 : 0; },
         ring(x, y) {
             const r = document.createElement('div');
-            r.style.cssText = `position:absolute;left:${x - 26}px;top:${y - 26}px;width:52px;height:52px;border-radius:50%;border:5px solid #e5322d`;
+            r.style.cssText = `position:absolute;left:${x - 26 * k}px;top:${y - 26 * k}px;width:${52 * k}px;height:${52 * k}px;border-radius:50%;border:${5 * k}px solid #e5322d`;
             stage.append(r);
             r.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 0 }], { duration: 600 }).onfinish = () => r.remove();
         },
         card(html) { if (html) $('#st-card').innerHTML = html; $('#st-card').style.opacity = html ? 1 : 0; },
-        note(text, x, y) { const n = $('#st-note'); if (text) { n.textContent = text; n.style.left = `${x}px`; n.style.top = `${y}px`; } n.style.opacity = text ? 1 : 0; },
+        note(text, x, y) { const n = $('#st-note'); if (text) { n.textContent = text; n.style.left = `${x / k}px`; n.style.top = `${y / k}px`; } n.style.opacity = text ? 1 : 0; },
         /** Zooms so that the page point (x, y) is in the middle; scale 1 shows the whole window. */
         zoom(scale, x = 0, y = 0) {
             const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -62,12 +67,23 @@ function installFakeCamera() {
     };
 }
 
-export async function openStudio(dir) {
+const frame = (inner, size) => `<div style="width:${size}px;height:${size}px;background:#fff;border:4px solid #2a1f17;border-radius:24px;box-shadow:9px 9px 0 #2a1f17;padding:14px;box-sizing:border-box;flex:none">${inner}</div>`;
+const tag = (text) => `<span style="display:inline-block;background:#ffc24d;border:3px solid #2a1f17;border-radius:99px;padding:4px 20px;font-weight:800;font-size:24px">${text}</span>`;
+const row = 'style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:64px"';
+const fill = 'style="width:100%;height:100%"';
+
+/** Title card: a picture (svg or img markup without a style), the number and the title of the unit. */
+export const titleCard = (voice, picture) => `<div ${row}>${frame(picture.replace(/^<(svg|img)/, `<$1 ${fill}`), 400)}<div>${tag(`使用教學 ${voice.number}`)}<h1 style="font-size:58px;line-height:1.3;font-weight:900;margin:22px 0 14px">${voice.title.replace('，', '，<br>')}</h1><p style="font-size:36px;font-weight:800;margin:0">Studio0808 QR Code</p></div></div>`;
+
+/** End card: asks for a star; the line about the next video (#st-next) appears later. */
+export const endCard = (voice, code) => `<div ${row}>${frame(`<img src="${code}" ${fill}>`, 360)}<div><p style="font-size:34px;font-weight:800;margin:0 0 14px">Studio0808 QR Code</p>${tag('免費・開源')}<h1 style="font-size:50px;line-height:1.3;font-weight:900;margin:16px 0 10px">到 GitHub<br>按一顆星星</h1><p style="font-size:25px;font-weight:700;margin:0">github.com/begin0808/qrcode</p><p id="st-next" style="font-size:25px;font-weight:600;margin:26px 0 0;opacity:0;transition:opacity .4s">下一支：${voice.next}</p></div></div>`;
+
+export async function openStudio(dir, { width = WIDTH } = {}) {
     const [browser, server] = [await launchBrowser(), await startServer()];
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.setViewport({ width: WIDTH, height: HEIGHT, deviceScaleFactor: 1.5 });
+    await page.setViewport({ width, height: Math.round(width * HEIGHT / WIDTH), deviceScaleFactor: 1920 / width });
     await page.evaluateOnNewDocument(installFakeCamera);
     const cdp = await page.createCDPSession();
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: path.join(path.resolve(dir), 'downloads') }).catch(() => {});
@@ -133,7 +149,7 @@ export async function openStudio(dir) {
             const [x, y] = await studio.stage('middle', selector);
             return studio.stage('zoom', scale, x + dx, y + dy);
         },
-        sleep,
+        sleep, until,
         async finish(hold = 1.5) {
             const end = now() + hold;
             await until(end);

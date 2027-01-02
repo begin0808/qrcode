@@ -1,5 +1,5 @@
 // node video/unit1.mjs <work dir>: films unit 1 (doodle QR codes) along with its narration
-import { openStudio } from './studio.mjs';
+import { endCard, openStudio, titleCard } from './studio.mjs';
 
 const SITE = 'https://begin0808.github.io/qrcode/';
 const REPO = 'https://github.com/begin0808/qrcode';
@@ -25,18 +25,13 @@ await page.reload({ waitUntil: 'networkidle0' });
 await s.install();
 await s.sleep(1200);
 
-const frame = (inner, size) => `<div style="width:${size}px;height:${size}px;background:#fff;border:4px solid #2a1f17;border-radius:24px;box-shadow:9px 9px 0 #2a1f17;padding:14px;box-sizing:border-box;flex:none">${inner}</div>`;
-const tag = (text) => `<span style="display:inline-block;background:#ffc24d;border:3px solid #2a1f17;border-radius:99px;padding:4px 20px;font-weight:800;font-size:24px">${text}</span>`;
-const row = 'style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:64px"';
 const { voice } = s;
-const titleCard = `<div ${row}>${frame(art.doodle.replace('<svg', '<svg style="width:100%;height:100%"'), 400)}<div>${tag(`使用教學 ${voice.number}`)}<h1 style="font-size:58px;line-height:1.3;font-weight:900;margin:22px 0 14px">${voice.title.replace('，', '，<br>')}</h1><p style="font-size:36px;font-weight:800;margin:0">Studio0808 QR Code</p></div></div>`;
-const endCard = `<div ${row}>${frame(`<img src="${art.star}" style="width:100%;height:100%">`, 360)}<div><p style="font-size:34px;font-weight:800;margin:0 0 14px">Studio0808 QR Code</p>${tag('免費・開源')}<h1 style="font-size:50px;line-height:1.3;font-weight:900;margin:16px 0 10px">到 GitHub<br>按一顆星星</h1><p style="font-size:25px;font-weight:700;margin:0">github.com/begin0808/qrcode</p><p id="st-next" style="font-size:25px;font-weight:600;margin:26px 0 0;opacity:0;transition:opacity .4s">下一支：${voice.next}</p></div></div>`;
 
 const drawn = (test) => page.waitForFunction(new Function(`const d = doodleState; return document.getElementById('scan-check-status').dataset.state === 'ok' && d.shown && !document.getElementById('btn-doodle-shuffle').disabled && (${test});`), { timeout: 20000, polling: 50 });
 const WORK = [1.32, '#qr-preview-wrapper', 210, 40]; // preview and style panel together
 
 await s.stage('cursorShown', false);
-await s.stage('card', titleCard);
+await s.stage('card', titleCard(voice, art.doodle));
 await s.sleep(700);
 await s.start();
 await s.sleep(500);
@@ -178,7 +173,7 @@ await s.line('star', async ({ at, until }) => {
     await s.click('#header-star', at('右上角'), { press: false }); // the real link opens GitHub in a new tab
     await until(at('GitHub') - 0.1);
     await s.stage('cursorShown', false);
-    await s.stage('card', endCard);
+    await s.stage('card', endCard(voice, art.star));
 });
 
 await s.line('bye', async ({ at, until }) => {
