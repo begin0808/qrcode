@@ -333,6 +333,11 @@ test('造訪人次：只在正式網站計數，不送出網址參數與輸入�
         assert.equal(counts.length, 1, '每次開啟應該只計一次');
         assert.deepEqual([...counts[0].searchParams.keys()].sort(), ['p', 'r', 'rnd', 's', 't']);
         assert.equal(counts[0].searchParams.get('p'), '/qrcode/');
+        // The total is asked for up to a date after today, or GoatCounter would serve an old answer or leave out today
+        const range = live.calls.find((u) => u.pathname === '/counter/TOTAL.json').searchParams;
+        assert.equal(range.get('start'), '2027-01-01');
+        const ahead = (Date.parse(range.get('end')) - Date.now()) / 86400000;
+        assert.ok(ahead > 1 && ahead <= 2, `結束日期不對：${range.get('end')}`);
         await live.page.evaluate(() => { switchTab('generator'); setStyleMode('standard'); document.getElementById('field-url').value = 'https://example.com/private'; updateQR(); });
         await new Promise((resolve) => setTimeout(resolve, 800));
         assert.ok(!live.calls.some((u) => /secret|private/.test(u.href)), '送出了網址參數或輸入內容');

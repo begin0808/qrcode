@@ -194,8 +194,11 @@ function countVisit() {
 /** Shows the total in the footer; it stays hidden when offline, blocked or still zero. */
 async function showVisitCount() {
     try {
-        // GoatCounter's own cache is up to 4 hours old; no-store keeps the browser from adding 4 more
-        const response = await fetch(`${VISIT_COUNTER}/counter/TOTAL.json`, { cache: 'no-store' });
+        // GoatCounter keeps an answer for hours (a 0 from launch was still served 6 hours later), one per
+        // date range. An end date that moves every day gets a new total at least daily. The end day itself
+        // is not counted, so it lies two days ahead, which covers today in every time zone.
+        const end = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+        const response = await fetch(`${VISIT_COUNTER}/counter/TOTAL.json?start=2027-01-01&end=${end}`, { cache: 'no-store' });
         if (!response.ok) return;
         const total = Number(String((await response.json()).count).replace(/\D/g, '')); // "1 884"
         if (!total) return;
