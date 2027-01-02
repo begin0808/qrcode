@@ -44,6 +44,35 @@ const BuiltinLogos = {
     github: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%2324292e' d='M24 4C12.95 4 4 12.95 4 24c0 8.84 5.73 16.34 13.68 18.99 1 .18 1.36-.43 1.36-.96 0-.47-.02-1.73-.03-3.39-5.56 1.21-6.74-2.68-6.74-2.68-.91-2.31-2.22-2.93-2.22-2.93-1.81-1.24.14-1.22.14-1.22 2 .14 3.06 2.06 3.06 2.06 1.78 3.05 4.67 2.17 5.81 1.66.18-1.29.7-2.17 1.27-2.67-4.44-.5-9.11-2.22-9.11-9.88 0-2.18.78-3.97 2.06-5.37-.21-.51-.89-2.54.2-5.3 0 0 1.68-.54 5.5 2.05A19.14 19.14 0 0124 16.3c1.7.01 3.42.23 5.02.68 3.82-2.59 5.49-2.05 5.49-2.05 1.1 2.76.42 4.79.21 5.3 1.29 1.4 2.05 3.19 2.05 5.37 0 7.68-4.68 9.37-9.14 9.86.72.62 1.37 1.84 1.37 3.71 0 2.68-.02 4.84-.02 5.5 0 .54.36 1.16 1.37.96C38.28 40.33 44 32.83 44 24c0-11.05-8.95-20-20-20z'/%3E%3C/svg%3E"
 };
 
+// Pictures for the middle of a standard QR code ("中間圖案"), all drawn for this site.
+// draw(colour) returns the body of a 100 x 100 SVG; the ones with a `colour` can be recoloured.
+const INK = '#2a1f17';
+const OUTLINE = `stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+const CENTER_ART = {
+    heart: { name: '愛心', colour: '#e5322d', draw: (c) => `<path d="M50 90C18 64 6 48 6 31 6 17 17 8 29 8c9 0 17 5 21 13C54 13 62 8 71 8c12 0 23 9 23 23 0 17-12 33-44 59z" fill="${c}"/>` },
+    dino: { name: '小恐龍', draw: () => `<path d="M44 12h34c8 0 12 5 12 12v10c0 6-4 9-10 9H66v8h10v8H66v14c0 7-4 11-9 12v9H46v-8H36v8H25V79C14 74 8 62 8 44c7 9 15 12 22 10 6-2 8-7 8-14V20c0-5 2-8 6-8z" fill="#6cc27a" ${OUTLINE}/><circle cx="58" cy="25" r="4.5" fill="${INK}"/><path d="M74 34h12" ${OUTLINE}/>` },
+    star: { name: '星星', colour: '#ffc24d', draw: (c) => `<path d="M50 6l13 29 31 3-23 21 7 31-28-16-28 16 7-31L6 38l31-3z" fill="${c}" ${OUTLINE}/>` },
+    smile: { name: '笑臉', draw: () => `<circle cx="50" cy="50" r="43" fill="#ffd45e" ${OUTLINE}/><ellipse cx="35" cy="42" rx="5" ry="7" fill="${INK}"/><ellipse cx="65" cy="42" rx="5" ry="7" fill="${INK}"/><path d="M29 60c7 17 35 17 42 0" fill="none" ${OUTLINE}/><circle cx="22" cy="57" r="5" fill="#ff9d8a"/><circle cx="78" cy="57" r="5" fill="#ff9d8a"/>` },
+    paw: { name: '貓掌', colour: '#8a5a3c', draw: (c) => `<g fill="${c}"><ellipse cx="17" cy="46" rx="10" ry="13" transform="rotate(-22 17 46)"/><ellipse cx="38" cy="24" rx="10.5" ry="14.5" transform="rotate(-7 38 24)"/><ellipse cx="62" cy="24" rx="10.5" ry="14.5" transform="rotate(7 62 24)"/><ellipse cx="83" cy="46" rx="10" ry="13" transform="rotate(22 83 46)"/><path d="M50 47c16 0 29 18 29 31 0 10-8 13-15 12-5-1-9-2-14-2s-9 1-14 2c-7 1-15-2-15-12 0-13 13-31 29-31z"/></g>` },
+    sakura: { name: '櫻花', colour: '#ffb7cc', draw: (c) => `${[0, 72, 144, 216, 288].map((a) => `<path d="M50 52C33 42 31 20 42 7l8 7 8-7c11 13 9 35-8 45z" fill="${c}" ${OUTLINE} transform="rotate(${a} 50 52)"/>`).join('')}<circle cx="50" cy="52" r="8" fill="#ffd45e" ${OUTLINE}/>` },
+    boba: { name: '珍珠奶茶', draw: () => `<path d="M57 30L67 4" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M57 30L67 4" stroke="#ff8fa8" stroke-width="6" stroke-linecap="round"/><path d="M24 36h52l-8 58H32z" fill="#dfa873" ${OUTLINE}/><path d="M19 36c3-13 15-18 31-18s28 5 31 18z" fill="#fffdf7" ${OUTLINE}/><g fill="${INK}"><circle cx="39" cy="84" r="5"/><circle cx="51" cy="85" r="5"/><circle cx="62" cy="83" r="5"/><circle cx="45" cy="73" r="5"/><circle cx="57" cy="72" r="5"/></g>` },
+    bear: { name: '臺灣黑熊', draw: () => `<g fill="#3a302b"><circle cx="21" cy="19" r="13"/><circle cx="79" cy="19" r="13"/><ellipse cx="50" cy="38" rx="38" ry="32"/><path d="M14 97c0-22 12-32 36-32s36 10 36 32z"/></g><circle cx="21" cy="19" r="6" fill="#a98467"/><circle cx="79" cy="19" r="6" fill="#a98467"/><path d="M27 74l23 15 23-15" fill="none" stroke="#fff3d6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="50" cy="48" rx="16" ry="12" fill="#ecd3ae"/><ellipse cx="50" cy="43" rx="6" ry="4.5" fill="${INK}"/><path d="M43 52c3 4 11 4 14 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="33" r="5" fill="#fff"/><circle cx="67" cy="33" r="5" fill="#fff"/><circle cx="34" cy="34" r="2.6" fill="${INK}"/><circle cx="66" cy="34" r="2.6" fill="${INK}"/>` },
+    coffee: { name: '咖啡', draw: () => `<path d="M70 48h7c17 0 17 27-2 27h-7" fill="none" ${OUTLINE}/><path d="M14 40h58v32c0 12-8 20-20 20H34c-12 0-20-8-20-20z" fill="#7cc4ea" ${OUTLINE}/><path d="M22 48h42" stroke="#6b4226" stroke-width="7" stroke-linecap="round"/><path d="M31 29c-6-7 6-11 0-20M50 29c-6-7 6-11 0-20" fill="none" ${OUTLINE}/>` },
+    gift: { name: '禮物', draw: () => `<path d="M50 30C34 31 22 22 29 12s21 2 21 18c0-16 14-28 21-18s-5 19-21 18z" fill="#ffc24d" ${OUTLINE}/><path d="M15 48h70v44H15z" fill="#e5483f" ${OUTLINE}/><path d="M8 30h84v18H8z" fill="#f2665c" ${OUTLINE}/><path d="M42 30h16v62H42z" fill="#ffc24d" ${OUTLINE}/>` },
+    note: { name: '音符', colour: '#2f6fd0', draw: (c) => `<g fill="${c}"><path d="M33 20L87 8v17L33 37z"/><path d="M33 22h8v56h-8zM79 12h8v56h-8z"/><ellipse cx="27" cy="79" rx="15" ry="11.5" transform="rotate(-15 27 79)"/><ellipse cx="73" cy="69" rx="15" ry="11.5" transform="rotate(-15 73 69)"/></g>` },
+    house: { name: '房子', draw: () => `<path d="M68 14h11v22H68z" fill="#c98f5a" ${OUTLINE}/><path d="M18 46h64v46H18z" fill="#fff3d6" ${OUTLINE}/><path d="M6 50L50 10l44 40z" fill="#f2665c" ${OUTLINE}/><path d="M42 92V68h17v24z" fill="#c98f5a" ${OUTLINE}/><path d="M26 60h10v10H26zM66 60h10v10H66z" fill="#7cc4ea" ${OUTLINE}/>` }
+};
+
+// What is in the middle: { kind: 'art' | 'logo' | 'char' | 'upload' | null, name }, and the colours chosen so far
+const centerState = { kind: null, name: null, colours: {} };
+const CENTER_CHAR_COLOUR = '#e5322d';
+
+function centerArtImage(name) {
+    const { draw, colour } = CENTER_ART[name];
+    const body = draw(centerState.colours[name] || colour);
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="400" height="400">${body}</svg>`)}`;
+}
+
 // ===== UI actions =====
 // Elements declare what they do with data-click / data-change / data-input="<action>"
 // (plus an optional data-arg). One delegated listener per event type replaces the old
@@ -68,6 +97,10 @@ const UI_ACTIONS = {
     toggleColorMode: () => toggleColorMode(),
     toggleCustomCorners: () => toggleCustomCorners(),
     setPresetLogo: (name) => setPresetLogo(name),
+    setCenterArt: (name) => setCenterArt(name),
+    setCenterChar: (arg, event) => setCenterChar(event),
+    setCenterColour: (arg, event) => setCenterColour(event.target.value),
+    openCenterArt: () => openCenterArt(),
     handleLogoUpload: (arg, event) => handleLogoUpload(event),
     removeLogo: () => removeLogo(),
     setStyleMode: (mode) => { styleSource = 'user'; setStyleMode(mode); },
@@ -132,6 +165,7 @@ const UI_ACTIONS = {
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
     initQRGenerator();
+    initCenterArt();
     setupLiveInputListeners();
     setupClipboardPasteListener();
     renderHistoryList();
@@ -619,7 +653,7 @@ function scanFixTips(options, colours) {
     if (options.image) {
         const level = options.qrOptions && options.qrOptions.errorCorrectionLevel;
         if (level !== 'H') tips.push('容錯等級調高到 H');
-        tips.push('縮小 Logo');
+        tips.push('縮小 Logo 或中間圖案');
     }
     if (!tips.length) tips.push('換一種點樣式或調高容錯等級');
     return tips.join('、');
@@ -1483,17 +1517,124 @@ function toggleCustomCorners() {
     updateQR();
 }
 
-// Logo Upload & Presets
-function setPresetLogo(name) {
-    if (name === 'none') {
-        removeLogo();
+// ===== The middle of a standard QR code: our pictures, one emoji or character, a brand logo or an upload =====
+function initCenterArt() {
+    document.getElementById('center-art-grid').innerHTML = Object.entries(CENTER_ART).map(([name, art]) =>
+        `<button type="button" data-click="setCenterArt" data-arg="${name}" aria-pressed="false" class="center-btn center-art-btn"><img src="${centerArtImage(name)}" alt="" width="30" height="30"><span>${art.name}</span></button>`).join('');
+    // Chinese input methods: the character is ready only when the composition ends
+    document.getElementById('center-char').addEventListener('compositionend', setCenterChar);
+}
+
+/** Puts an image in the middle (null takes it away) and shows what is chosen. */
+function setCenterImage(image, kind = null, name = null) {
+    AppState.customLogoData = image;
+    centerState.kind = image ? kind : null;
+    centerState.name = image ? name : null;
+    document.querySelectorAll('.center-btn').forEach((btn) => {
+        const btnKind = btn.dataset.click === 'setCenterArt' ? 'art' : 'logo';
+        btn.setAttribute('aria-pressed', String(btnKind === centerState.kind && btn.dataset.arg === name));
+    });
+    const removeBtn = document.getElementById('btn-remove-logo');
+    if (!image && document.activeElement === removeBtn) document.querySelector('.center-art-btn').focus();
+    removeBtn.classList.toggle('hidden', !image);
+    document.getElementById('logo-settings-box').classList.toggle('hidden', !image);
+    if (centerState.kind !== 'char') document.getElementById('center-char').value = '';
+    if (centerState.kind !== 'upload') document.getElementById('logo-file-input').value = '';
+
+    const colour = centerColour();
+    document.getElementById('center-colour-row').classList.toggle('hidden', !colour);
+    if (colour) document.getElementById('center-colour').value = colour;
+    if (image) document.getElementById('qr-error-level').value = 'H';
+    updateQR();
+}
+
+/** The colour of the chosen picture, or null when it has its own colours. */
+function centerColour() {
+    const { kind, name, colours } = centerState;
+    if (kind === 'art') return CENTER_ART[name].colour ? colours[name] || CENTER_ART[name].colour : null;
+    if (kind === 'char') return isEmoji(name) ? null : colours.char || CENTER_CHAR_COLOUR;
+    return null;
+}
+
+function setCenterColour(colour) {
+    const { kind, name } = centerState;
+    if (kind === 'art') {
+        centerState.colours[name] = colour;
+        document.querySelector(`.center-art-btn[data-arg="${name}"] img`).src = centerArtImage(name);
+        setCenterImage(centerArtImage(name), kind, name);
+    } else if (kind === 'char') {
+        centerState.colours.char = colour;
+        setCenterImage(centerCharImage(name), kind, name);
+    }
+}
+
+function setCenterArt(name) {
+    if (centerState.kind === 'art' && centerState.name === name) return removeLogo(); // pressed again
+    setCenterImage(centerArtImage(name), 'art', name);
+    showToast(`中間圖案：${CENTER_ART[name].name}`);
+}
+
+const isEmoji = (text) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text);
+
+function setCenterChar(event) {
+    if (event.isComposing) return;
+    const input = document.getElementById('center-char');
+    const text = input.value.trim();
+    if (!text) {
+        input.value = '';
+        if (centerState.kind === 'char') setCenterImage(null);
         return;
     }
-    AppState.customLogoData = BuiltinLogos[name];
-    document.getElementById('btn-remove-logo').classList.remove('hidden');
-    document.getElementById('logo-settings-box').classList.remove('hidden');
-    document.getElementById('qr-error-level').value = 'H';
-    updateQR();
+    const parts = window.Intl && Intl.Segmenter
+        ? Array.from(new Intl.Segmenter('zh-TW', { granularity: 'grapheme' }).segment(text), (part) => part.segment)
+        : [...text];
+    const char = parts[parts.length - 1]; // typing another one replaces the first
+    if (input.value !== char) input.value = char;
+    if (centerState.kind === 'char' && centerState.name === char) return;
+    const image = centerCharImage(char, centerState.colours.char || CENTER_CHAR_COLOUR);
+    if (image) setCenterImage(image, 'char', char);
+}
+
+/** Draws one emoji or character, cropped to its ink so that it sits exactly in the middle. */
+function centerCharImage(char, colour = centerState.colours.char || CENTER_CHAR_COLOUR) {
+    const size = 480;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.font = isEmoji(char)
+        ? '300px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
+        : '900 300px Outfit, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
+    ctx.fillStyle = colour;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // U+FE0F asks for the coloured version of symbols that also exist as plain text, such as ❤
+    ctx.fillText(isEmoji(char) && [...char].length === 1 ? `${char}\uFE0F` : char, size / 2, size / 2);
+
+    const { data } = ctx.getImageData(0, 0, size, size);
+    let left = size, top = size, right = -1, bottom = -1;
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            if (data[(y * size + x) * 4 + 3] < 16) continue;
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+        }
+    }
+    if (right < 0) return null; // nothing visible
+    const w = right - left + 1;
+    const h = bottom - top + 1;
+    const side = Math.max(w, h);
+    const out = document.createElement('canvas');
+    out.width = out.height = 400;
+    const scale = 400 / side;
+    out.getContext('2d').drawImage(canvas, left, top, w, h, (400 - w * scale) / 2, (400 - h * scale) / 2, w * scale, h * scale);
+    return out.toDataURL('image/png');
+}
+
+function setPresetLogo(name) {
+    if (name === 'none' || (centerState.kind === 'logo' && centerState.name === name)) return removeLogo();
+    setCenterImage(BuiltinLogos[name], 'logo', name);
     showToast(`已嵌入 ${name.toUpperCase()} 圖示`);
 }
 
@@ -1502,23 +1643,24 @@ function handleLogoUpload(e) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
-        AppState.customLogoData = evt.target.result;
-        document.getElementById('btn-remove-logo').classList.remove('hidden');
-        document.getElementById('logo-settings-box').classList.remove('hidden');
-        document.getElementById('qr-error-level').value = 'H';
-        updateQR();
+        setCenterImage(evt.target.result, 'upload', file.name);
         showToast('Logo 上傳成功！');
     };
     reader.readAsDataURL(file);
 }
 
 function removeLogo() {
-    AppState.customLogoData = null;
-    document.getElementById('logo-file-input').value = '';
-    document.getElementById('btn-remove-logo').classList.add('hidden');
-    document.getElementById('logo-settings-box').classList.add('hidden');
-    updateQR();
-    showToast('已移除 Logo');
+    setCenterImage(null);
+    showToast('已移除中間圖案');
+}
+
+/** From the doodle panel: pictures in the middle belong to the standard style, so go there. */
+function openCenterArt() {
+    styleSource = 'user';
+    setStyleMode('standard');
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('center-section').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+    (document.querySelector('.center-btn[aria-pressed="true"]') || document.querySelector('.center-art-btn')).focus({ preventScroll: true });
 }
 
 // Preset Themes

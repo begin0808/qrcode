@@ -44,10 +44,10 @@
     <script defer src="vendor/barcode-detector-ponyfill.js?v=0df035ef68"></script>
 
     <!-- Custom styles (css/app.css), kept before Tailwind so the cascade order is unchanged -->
-    <link rel="stylesheet" href="css/app.css?v=dea35e7439">
+    <link rel="stylesheet" href="css/app.css?v=6949007e3d">
 
     <!-- Tailwind CSS, pre-built by `npm run build` (placed last, like the former Play CDN injected style) -->
-    <link rel="stylesheet" href="assets/tailwind.css?v=d3140187d6">
+    <link rel="stylesheet" href="assets/tailwind.css?v=66067b9ea4">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-300 antialiased selection:bg-brand-500 selection:text-white">
 
@@ -376,7 +376,7 @@
                 </div>
 
                 <!-- MIDDLE COLUMN: Live Preview & Export Actions (4 cols) -->
-                <div class="lg:col-span-4 flex flex-col space-y-5">
+                <div class="preview-column lg:col-span-4 flex flex-col space-y-5">
                     <div class="glass-panel p-6 rounded-2xl flex flex-col items-center justify-center relative min-h-[440px]">
                         <div class="w-full flex items-center justify-between mb-4 border-b dark:border-stone-800 border-stone-200 pb-2">
                             <span class="text-xs font-semibold dark:text-stone-400 text-stone-600 flex items-center gap-1.5">
@@ -504,6 +504,10 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                                 <span>換一張</span>
                             </button>
+                            <button type="button" id="btn-open-center-art" data-click="openCenterArt" class="pill-tab w-full inline-flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 90C18 64 6 48 6 31 6 17 17 8 29 8c9 0 17 5 21 13C54 13 62 8 71 8c12 0 23 9 23 23 0 17-12 33-44 59z" fill="#e5322d"/></svg>
+                                <span>想在中間放愛心、圖案或 Logo？</span>
+                            </button>
                             <div class="text-[11px] leading-relaxed dark:text-stone-400 text-stone-600 space-y-1 p-3 rounded-xl dark:bg-stone-900/60 bg-stone-50 border dark:border-stone-800 border-stone-200">
                                 <p>・最適合短網址：內容越短，能畫的空間越大；太長時請先用「一鍵縮短網址」。</p>
                                 <p>・線條比一般 QR Code 細，列印時請印大一點（建議 4 公分以上），並先用手機實際掃過。</p>
@@ -609,37 +613,46 @@
                             </div>
                         </div>
 
-                        <!-- Logo / Icon Embedding -->
-                        <div class="border-t dark:border-stone-800/80 border-stone-200 pt-3 space-y-3">
-                            <label class="block text-xs font-semibold dark:text-stone-300 text-stone-700 uppercase tracking-wider">嵌入 LOGO 圖示</label>
-                            
-                            <!-- Preset Popular Icons -->
-                            <div class="grid grid-cols-6 gap-1.5">
-                                <button type="button" data-click="setPresetLogo" data-arg="none" class="p-1.5 dark:bg-stone-900 bg-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800 border dark:border-stone-800 border-stone-200 rounded-lg text-[10px] dark:text-stone-400 text-stone-600 text-center">無</button>
-                                <button type="button" data-click="setPresetLogo" data-arg="line" class="p-1.5 dark:bg-stone-900 bg-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800 border dark:border-stone-800 border-stone-200 rounded-lg text-[10px] text-brand-700 font-semibold text-center dark:text-brand-400">LINE</button>
-                                <button type="button" data-click="setPresetLogo" data-arg="facebook" class="p-1.5 dark:bg-stone-900 bg-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800 border dark:border-stone-800 border-stone-200 rounded-lg text-[10px] text-brand-700 font-semibold text-center dark:text-brand-400">FB</button>
-                                <button type="button" data-click="setPresetLogo" data-arg="instagram" class="p-1.5 dark:bg-stone-900 bg-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800 border dark:border-stone-800 border-stone-200 rounded-lg text-[10px] text-brand-700 font-semibold text-center dark:text-brand-400">IG</button>
-                                <button type="button" data-click="setPresetLogo" data-arg="youtube" class="p-1.5 dark:bg-stone-900 bg-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800 border dark:border-stone-800 border-stone-200 rounded-lg text-[10px] text-red-700 font-semibold text-center dark:text-red-400">YT</button>
-                                <button type="button" data-click="setPresetLogo" data-arg="github" class="p-1.5 dark:bg-stone-900 bg-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800 border dark:border-stone-800 border-stone-200 rounded-lg text-[10px] dark:text-white text-stone-800 font-semibold text-center">Git</button>
+                        <!-- The middle of the code: our pictures (filled in by initCenterArt), one character, brand logos, upload -->
+                        <div id="center-section" class="border-t dark:border-stone-800/80 border-stone-200 pt-3 space-y-3">
+                            <div class="flex items-center justify-between gap-2 min-h-[28px]">
+                                <h3 class="text-xs font-semibold dark:text-stone-300 text-stone-700">中間圖案與 Logo</h3>
+                                <button type="button" id="btn-remove-logo" data-click="removeLogo" class="hidden px-2.5 py-1 bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 border border-rose-500/30 rounded-full text-[11px] font-semibold dark:text-rose-400">✕ 移除</button>
                             </div>
 
-                            <!-- Custom Upload Logo -->
-                            <div class="flex items-center gap-2">
-                                <label class="flex-1 cursor-pointer py-1.5 px-3 dark:bg-stone-900 bg-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800 border border-dashed dark:border-stone-700 border-stone-300 hover:border-stone-400 rounded-xl text-xs dark:text-stone-300 text-stone-700 text-center transition-colors">
-                                    <input type="file" id="logo-file-input" accept="image/*" data-change="handleLogoUpload" class="hidden">
-                                    <span>上傳自訂 Logo 圖片</span>
-                                </label>
-                                <button id="btn-remove-logo" data-click="removeLogo" class="hidden p-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 border border-rose-500/30 rounded-xl text-xs dark:text-rose-400" title="移除 Logo">✕</button>
+                            <div id="center-art-grid" role="group" aria-label="中間圖案" class="grid grid-cols-4 gap-1.5"></div>
+
+                            <div class="flex items-center justify-between gap-3">
+                                <label for="center-char" class="text-xs dark:text-stone-300 text-stone-700">或輸入一個表情符號、一個字</label>
+                                <input type="text" id="center-char" data-input="setCenterChar" data-change="setCenterChar" autocomplete="off" placeholder="🎂 福" aria-describedby="center-char-note" class="w-24 px-2 py-1.5 rounded-lg text-base text-center">
+                            </div>
+                            <p id="center-char-note" class="text-[11px] dark:text-stone-400 text-stone-600">表情符號的長相由你的裝置決定，下載後的圖檔就固定了。</p>
+
+                            <div id="center-colour-row" class="hidden flex items-center justify-between gap-3">
+                                <label for="center-colour" class="text-xs dark:text-stone-300 text-stone-700">圖案顏色</label>
+                                <input type="color" id="center-colour" value="#e5322d" data-input="setCenterColour" class="w-9 h-8 rounded border-none bg-transparent">
                             </div>
 
-                            <!-- Logo Size & Margin Slider -->
+                            <div role="group" aria-label="品牌標誌" class="grid grid-cols-5 gap-1.5">
+                                <button type="button" data-click="setPresetLogo" data-arg="line" aria-pressed="false" class="center-btn">LINE</button>
+                                <button type="button" data-click="setPresetLogo" data-arg="facebook" aria-pressed="false" class="center-btn">Facebook</button>
+                                <button type="button" data-click="setPresetLogo" data-arg="instagram" aria-pressed="false" class="center-btn">IG</button>
+                                <button type="button" data-click="setPresetLogo" data-arg="youtube" aria-pressed="false" class="center-btn">YouTube</button>
+                                <button type="button" data-click="setPresetLogo" data-arg="github" aria-pressed="false" class="center-btn">GitHub</button>
+                            </div>
+
+                            <label class="block cursor-pointer py-1.5 px-3 dark:bg-stone-900 bg-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800 border border-dashed dark:border-stone-700 border-stone-300 hover:border-stone-400 rounded-xl text-xs dark:text-stone-300 text-stone-700 text-center transition-colors">
+                                <input type="file" id="logo-file-input" accept="image/*" data-change="handleLogoUpload" class="hidden">
+                                <span>上傳自己的圖片或 Logo</span>
+                            </label>
+
                             <div id="logo-settings-box" class="hidden space-y-2 pt-1 text-xs">
                                 <div class="flex items-center justify-between">
-                                    <label for="logo-size" class="dark:text-stone-400 text-stone-600">Logo 大小</label>
+                                    <label for="logo-size" class="dark:text-stone-400 text-stone-600">圖案大小</label>
                                     <input type="range" id="logo-size" min="0.1" max="0.5" step="0.05" value="0.35" data-input="updateQR" class="w-32 accent-brand-500">
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    <label for="logo-margin" class="dark:text-stone-400 text-stone-600">Logo 留白邊距</label>
+                                    <label for="logo-margin" class="dark:text-stone-400 text-stone-600">周圍留白</label>
                                     <input type="range" id="logo-margin" min="0" max="20" value="6" data-input="updateQR" class="w-32 accent-brand-500">
                                 </div>
                             </div>
@@ -1187,11 +1200,11 @@
                                     2. QR Code 產生與視覺美化
                                 </div>
                                 <p class="text-xs dark:text-stone-400 text-stone-600 leading-relaxed">
-                                    支援 8 大格式（網址、文字、Wi-Fi、名片、Email、電話、社群、地圖）。可自由切換 6 種點陣、漸層色彩、角落造型與嵌入自訂 Logo。
+                                    支援 8 大格式（網址、文字、Wi-Fi、名片、Email、電話、社群、地圖）。可自由切換 6 種點陣、漸層色彩、角落造型，也能在中間放圖案、表情符號或自己的 Logo。
                                 </p>
                                 <ul class="text-[11px] dark:text-stone-400 text-stone-500 space-y-1 list-disc list-inside">
                                     <li>支援 PNG、SVG (印刷向量無損)、JPEG、WebP 格式。</li>
-                                    <li>嵌入 Logo 時系統自動提高容錯率為最高 H (30%)。</li>
+                                    <li>標準樣式可在中間放愛心、小恐龍、臺灣黑熊等 12 種圖案，容錯率會自動調到最高 H。</li>
                                     <li>預設為「塗鴉風」臺灣圖示，可隨時切換成標準樣式。</li>
                                     <li>「列印模板」可做成點餐桌卡、Wi-Fi 小卡、名牌或貼紙，直接印在 A4 紙上。</li>
                                 </ul>
@@ -1335,15 +1348,15 @@
                             <summary class="font-bold dark:text-white text-stone-900 flex items-center justify-between list-none">
                                 <span class="flex items-center gap-2">
                                     <span class="w-5 h-5 rounded-full bg-brand-500/20 text-brand-700 dark:text-brand-400 inline-flex items-center justify-center text-xs font-bold">Q3</span>
-                                    嵌入自訂 Logo 時，如何確保依然容易被手機辨識（不被遮擋）？
+                                    在中間放圖案或 Logo 時，如何確保手機還是掃得到？
                                 </span>
                                 <span class="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <div class="pt-3 text-xs dark:text-stone-300 text-stone-600 leading-relaxed border-t dark:border-stone-800 border-stone-200 mt-3 space-y-1.5">
                                 <p>QR Code 內建強大的「Reed-Solomon 容錯糾錯技術」：</p>
                                 <ul class="list-disc list-inside space-y-1 pl-1">
-                                    <li><strong>容錯率設定</strong>：當您嵌入 Logo 時，系統會自動切換為 <strong>最高容錯率 H (30%)</strong>，代表中心即使有 30% 面積被遮擋，依然能 100% 正確解碼。</li>
-                                    <li><strong>Logo 大小建議</strong>：建議滑桿維持在 <strong>0.3 ~ 0.35 (30%~35%)</strong> 之間，並保持「留白邊距」在 6px 以上，避免覆蓋到 QR Code 三個角落的定位方塊。</li>
+                                    <li><strong>容錯率設定</strong>：放入圖案或 Logo 時，系統會自動切換為 <strong>最高容錯率 H</strong>，最多約可修復 30% 的資料。這不等於可以遮住 30% 的面積，圖案越小越保險。</li>
+                                    <li><strong>圖案大小</strong>：先用預設大小，再看預覽圖下方的「掃描檢查」。沒有通過時，把「圖案大小」調小；印出前請再用手機實際掃一次。</li>
                                 </ul>
                             </div>
                         </details>
@@ -1385,7 +1398,7 @@
                                     </p>
                                     <ul class="list-disc list-inside space-y-0.5 pl-1 text-stone-700 dark:text-stone-300">
                                         <li><strong>QR Code 產生與所有美化調色</strong>（8 大格式、漸層色彩、點陣與角落造型）。</li>
-                                        <li><strong>Logo 嵌入與自訂圖片上傳</strong>。</li>
+                                        <li><strong>中間圖案、Logo 與自訂圖片上傳</strong>。</li>
                                         <li><strong>高解析度下載 (PNG/SVG/JPEG/WebP)</strong> 與「複製圖檔至剪貼簿」。</li>
                                         <li><strong>相機即時動態掃描</strong> 與 <strong>本機圖片 / 螢幕截圖貼上 (Ctrl+V) 解碼</strong>。</li>
                                         <li><strong>批次大量產生</strong> 與 <strong>一鍵打包 ZIP 壓縮檔下載</strong>。</li>
@@ -1564,7 +1577,7 @@
 
                 <!-- Version label: written by `npm run build` from package.json -->
                 <p class="text-center text-[11px] dark:text-stone-400 text-stone-600">
-                    目前版本 <span data-app-version class="font-mono">v20270102-6</span>
+                    目前版本 <span data-app-version class="font-mono">v20270102-7</span>
                     ・<a href="https://github.com/begin0808/qrcode/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand-500">更新紀錄</a>
                 </p>
 
@@ -1709,6 +1722,6 @@
     <!-- ========================================================================= -->
     <!-- JAVASCRIPT APPLICATION CORE (js/app.js; deferred, so it runs after the libraries in <head>) -->
     <!-- ========================================================================= -->
-    <script defer src="js/app.js?v=9bc7134266"></script>
+    <script defer src="js/app.js?v=1fce1ff068"></script>
 </body>
 </html>

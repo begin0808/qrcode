@@ -277,6 +277,71 @@ test('掃描檢查：顏色太淡標示掃不出來，偏淡、深底淺點則�
     }
 });
 
+test('中間圖案：12 種圖案、表情符號與單字都掃得出來，可以換色與移除', async ({ browser, server }) => {
+    const app = await openApp(browser, server.url);
+    const { page } = app;
+    try {
+        const pressed = () => page.$$eval('.center-btn[aria-pressed="true"]', (els) => els.map((el) => el.dataset.arg));
+        const hidden = (id) => page.$eval(id, (el) => el.classList.contains('hidden'));
+        const type = (text) => page.evaluate((t) => {
+            const box = document.getElementById('center-char');
+            box.value += t;
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+            return box.value;
+        }, text);
+        await page.evaluate(() => { switchTab('generator'); setQRType('wifi'); });
+        const failures = await page.evaluate(async () => {
+            document.getElementById('wifi-ssid').value = '臺北咖啡館';
+            document.getElementById('wifi-password').value = 'coffee-2027-password';
+            const failures = [];
+            for (const name of Object.keys(CENTER_ART)) {
+                const xml = new DOMParser().parseFromString(decodeURIComponent(centerArtImage(name).split(',')[1]), 'image/svg+xml');
+                if (xml.querySelector('parsererror')) failures.push(`${name}：SVG 格式錯誤`);
+                setCenterArt(name);
+                const check = await __t.scanCheckResult();
+                if (check.state !== 'ok') failures.push(`${name}：${check.text}`);
+                if (await __t.decodeOptions() !== getQRContentString()) failures.push(`${name}：解碼結果不對`);
+            }
+            return failures;
+        });
+        assert.deepEqual(failures, []);
+        assert.equal(await page.$$eval('.center-art-btn', (els) => els.length), 12);
+        assert.equal(await page.$eval('#qr-error-level', (el) => el.value), 'H');
+        assert.equal(await hidden('#center-colour-row'), true, '房子有自己的顏色，不該顯示換色');
+
+        // A recoloured heart; pressing the chosen picture again takes it away
+        await page.evaluate(() => { setCenterArt('heart'); const c = document.getElementById('center-colour'); c.value = '#1c3aa9'; c.dispatchEvent(new Event('input', { bubbles: true })); });
+        assert.deepEqual(await pressed(), ['heart']);
+        assert.ok((await page.evaluate(() => AppState.customLogoData)).includes(encodeURIComponent('#1c3aa9')));
+        await page.evaluate(() => setCenterArt('heart'));
+        assert.deepEqual(await pressed(), []);
+        assert.equal(await page.evaluate(() => AppState.customLogoData), null);
+
+        // One emoji (also when it is made of several characters) or one Chinese character
+        for (const [text, colourable] of [['🎂', false], ['👨‍👩‍👧', false], ['福', true]]) {
+            assert.equal(await type(text), text, '新輸入的字應取代前一個');
+            assert.equal((await page.evaluate(() => __t.scanCheckResult())).state, 'ok', text);
+            assert.equal(await page.evaluate(() => __t.decodeOptions()), await page.evaluate(() => getQRContentString()), text);
+            assert.equal(await hidden('#center-colour-row'), !colourable, text);
+        }
+        // A brand logo replaces the character
+        await page.evaluate(() => setPresetLogo('line'));
+        assert.deepEqual(await pressed(), ['line']);
+        assert.equal(await page.$eval('#center-char', (el) => el.value), '');
+        await page.evaluate(() => { document.getElementById('btn-remove-logo').focus(); document.getElementById('btn-remove-logo').click(); });
+        assert.equal(await hidden('#btn-remove-logo'), true);
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.arg), 'heart', '移除後焦點應回到圖案');
+
+        // The button in the doodle panel leads here
+        await page.evaluate(() => { setStyleMode('doodle'); document.getElementById('btn-open-center-art').click(); });
+        assert.equal(await page.evaluate(() => AppState.styleMode), 'standard');
+        assert.equal(await page.evaluate(() => document.activeElement.classList.contains('center-art-btn')), true);
+        assert.deepEqual(app.errors, []);
+    } finally {
+        await app.close();
+    }
+});
+
 test('掃描檢查：內容太長、Logo 太大時說明原因', async ({ browser, server }) => {
     const app = await openApp(browser, server.url);
     try {
