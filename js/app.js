@@ -143,6 +143,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// ===== Visit counter (GoatCounter: no cookies, no personal data) =====
+// Runs only on the live site. Sends what a page view needs and nothing typed or scanned here:
+// the query string is left out, and of the referrer only the site it came from.
+const VISIT_COUNTER = 'https://studio0808-qr.goatcounter.com';
+const LIVE_SITE = { host: 'begin0808.github.io', path: '/qrcode/' };
+
+function countVisit() {
+    if (navigator.webdriver || window.top !== window.self) return; // automated checks, embedded copies
+    let referrer = '';
+    try { referrer = new URL(document.referrer).origin; } catch (e) { /* opened directly */ }
+    const query = new URLSearchParams({ p: LIVE_SITE.path, t: 'QR 百寶箱', r: referrer, s: String(screen.width), rnd: Math.random().toString(36).slice(2, 7) });
+    if (navigator.sendBeacon) navigator.sendBeacon(`${VISIT_COUNTER}/count?${query}`);
+}
+
+/** Shows the total in the footer; it stays hidden when offline, blocked or still zero. */
+async function showVisitCount() {
+    try {
+        const response = await fetch(`${VISIT_COUNTER}/counter/TOTAL.json`);
+        if (!response.ok) return;
+        const total = Number(String((await response.json()).count).replace(/\D/g, '')); // "1 884"
+        if (!total) return;
+        document.getElementById('visit-count-number').textContent = total.toLocaleString('en-US');
+        document.getElementById('visit-count').classList.remove('hidden');
+    } catch (e) { /* offline or blocked by an ad blocker */ }
+}
+
+if (location.hostname === LIVE_SITE.host) {
+    window.addEventListener('load', () => {
+        countVisit();
+        showVisitCount();
+    });
+}
+
 // Offline support: cache the app shell, libraries and the WASM decoder (see sw.js)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {

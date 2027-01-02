@@ -6,7 +6,7 @@
     <!-- Content-Security-Policy: no inline or injected script can run (UI actions are wired up in
          js/app.js). 'wasm-unsafe-eval' lets the zxing-cpp WebAssembly decoder compile; connect-src
          lists the short-URL and image-upload services the app calls. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tmpfiles.org; media-src 'self' data: blob:; connect-src 'self' data: blob: https://is.gd https://v.gd https://spoo.me https://tmpfiles.org; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tmpfiles.org; media-src 'self' data: blob:; connect-src 'self' data: blob: https://is.gd https://v.gd https://spoo.me https://tmpfiles.org https://studio0808-qr.goatcounter.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
     <title>Studio0808 QR 百寶箱 - 即時掃描、美化產生、圖片轉QR與短網址</title>
     <meta name="description" content="Studio0808 QR 百寶箱：支援即時相機掃描、多格式 QR Code 產生、即時短網址縮短、圖片上傳轉 QR、高解析度美化匯出、相機與圖片解碼、批次產生與歷史紀錄。">
     
@@ -1501,6 +1501,22 @@
                             </div>
                         </details>
 
+                        <!-- FAQ 11: Visit counter & privacy -->
+                        <details class="glass-panel p-4 rounded-2xl group cursor-pointer">
+                            <summary class="font-bold dark:text-white text-stone-900 flex items-center justify-between list-none">
+                                <span class="flex items-center gap-2">
+                                    <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-400 inline-flex items-center justify-center text-xs font-bold">Q11</span>
+                                    頁尾的「累計人次」怎麼計算？會記錄我的資料嗎？
+                                </span>
+                                <span class="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
+                            </summary>
+                            <div class="pt-3 text-xs dark:text-stone-300 text-stone-600 leading-relaxed border-t dark:border-stone-800 border-stone-200 mt-3 space-y-1.5">
+                                <p>本站使用開源的 <strong>GoatCounter</strong> 統計造訪人次，不使用 Cookie。</p>
+                                <p>只會送出造訪的頁面、從哪個網站連過來、螢幕寬度，以及瀏覽器連線時本來就會附上的資訊（例如 IP 位址與瀏覽器種類）。<strong>您輸入、產生或掃描的 QR Code 內容都不會送出。</strong></p>
+                                <p>統計數字約每 4 小時更新一次；離線或使用廣告阻擋工具時，可能不會顯示，也不會計入。</p>
+                            </div>
+                        </details>
+
                     </div>
                 </div>
 
@@ -1548,7 +1564,7 @@
 
                 <!-- Version label: written by `npm run build` from package.json -->
                 <p class="text-center text-[11px] dark:text-stone-400 text-stone-600">
-                    目前版本 <span data-app-version class="font-mono">v20270102-3</span>
+                    目前版本 <span data-app-version class="font-mono">v20270102-4</span>
                     ・<a href="https://github.com/begin0808/qrcode/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand-500">更新紀錄</a>
                 </p>
 
@@ -1564,6 +1580,8 @@
             <div class="copyright-line dark:text-stone-300 text-stone-700 tracking-wide">
                 © 2026 <a href="https://begin0808.github.io/studio0808/" target="_blank" rel="noopener" class="studio-link font-bold underline underline-offset-4 dark:text-white text-stone-900 hover:text-brand-500 dark:hover:text-brand-400 transition-colors">Studio0808 智造實驗室</a>. All rights reserved.
             </div>
+            <!-- Visit counter: filled in by showVisitCount() in js/app.js, hidden until there is a number -->
+            <p id="visit-count" class="hidden dark:text-stone-300 text-stone-700">累計 <span id="visit-count-number" class="font-bold dark:text-white text-stone-900"></span> 人次使用</p>
             <!-- Separator for Desktop -->
             <span class="hidden sm:inline text-stone-300 dark:text-stone-700">|</span>
             <!-- Actions (Mail & Facebook) -->
@@ -1691,6 +1709,6 @@
     <!-- ========================================================================= -->
     <!-- JAVASCRIPT APPLICATION CORE (js/app.js; deferred, so it runs after the libraries in <head>) -->
     <!-- ========================================================================= -->
-    <script defer src="js/app.js?v=ec6793a18c"></script>
+    <script defer src="js/app.js?v=1096fb15fe"></script>
 </body>
 </html>

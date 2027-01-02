@@ -12,7 +12,7 @@
  *
  * CACHE_VERSION and PRECACHE_URLS are rewritten by `npm run build`.
  */
-const CACHE_VERSION = 'a556bfb57b35';
+const CACHE_VERSION = '9b8ec06fd267';
 // @precache-start
 const PRECACHE_URLS = [
     './',
@@ -31,7 +31,7 @@ const PRECACHE_URLS = [
     './vendor/jszip.min.js?v=acc7e41455',
     './vendor/doodle-qr.js?v=b321bce54e',
     './css/app.css?v=dea35e7439',
-    './js/app.js?v=ec6793a18c'
+    './js/app.js?v=1096fb15fe'
 ];
 // @precache-end
 

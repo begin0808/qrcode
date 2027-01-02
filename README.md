@@ -1,7 +1,7 @@
 # Studio0808 QR 百寶箱 (All-in-One QR Code Toolkit)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270102--3-emerald?style=for-the-badge" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270102--4-emerald?style=for-the-badge" alt="Version"></a>
   <a href="https://github.com/begin0808/qrcode/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/begin0808/qrcode/test.yml?branch=main&label=Tests&style=for-the-badge" alt="Tests"></a>
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
@@ -88,6 +88,7 @@
   * 任何資料（包含 Wi-Fi 密碼、名片聯絡電話、文字備忘）絕不會上傳至任何後端資料庫，保障個人與企業隱私。
   * 頁面設有內容安全政策（CSP），只允許連線到下列服務。
   * 例外：只有在您主動使用「⚡ 智慧縮短網址」（is.gd / v.gd / spoo.me）或「圖片轉 QR Code」（tmpfiles.org，48 小時後刪除）時，才會把該網址或圖片送到對應的第三方服務。
+  * 造訪統計：正式網站使用 [GoatCounter](https://www.goatcounter.com/)（開源、不使用 Cookie）計算頁尾的「累計人次」，只送出頁面路徑、來源網站與螢幕寬度，不含任何輸入或掃描的內容。計數程式在 `js/app.js` 的 `countVisit()`，不載入外部程式；若您複製本專案到其他網址，它不會執行。
 * **離線可用 (PWA)**：
   * 首次開啟後，Service Worker 會快取整個網頁、函式庫與掃描用的 WASM 解碼器；之後在收訊不佳或完全沒有網路時，掃描、產生、批次與解碼功能仍可正常使用（短網址與圖片上傳需連網）。
 

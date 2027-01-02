@@ -215,7 +215,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844,
             ['圖片轉 QR', () => switchTab('image-qr')],
             ['批次產生結果', () => { switchTab('batch'); document.getElementById('batch-input-text').value = 'https://a.example\nB-002'; generateBatchQRCodes(); }],
             ['歷史紀錄', () => { saveToHistory('掃描', 'https://example.com'); switchTab('history'); }],
-            ['使用手冊', () => switchTab('guide')],
+            ['使用手冊（含頁尾人次）', () => { switchTab('guide'); document.getElementById('visit-count-number').textContent = '1,884'; document.getElementById('visit-count').classList.remove('hidden'); document.querySelectorAll('#tab-guide details').forEach((d) => { d.open = true; }); }],
         ];
         for (const dark of [false, true]) {
             await app.page.evaluate((dark) => {
@@ -289,3 +289,71 @@ test('圖片轉 QR：上傳到 tmpfiles.org 後，QR Code 指向檔案頁面（�
         await app.close();
     }
 });
+
+/** Opens the page under its live address, served from this folder; GoatCounter's answers are faked */
+async function openAsLiveSite(browser, { total, webdriver = false }) {
+    const context = await browser.createBrowserContext();
+    const page = await context.newPage();
+    const calls = [];
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.exposeFunction('__csp', (msg) => errors.push(`CSP 阻擋：${msg}`));
+    await page.evaluateOnNewDocument((webdriver) => {
+        document.addEventListener('securitypolicyviolation', (e) => window.__csp(`${e.violatedDirective} ${e.blockedURI}`));
+        Object.defineProperty(navigator, 'webdriver', { get: () => webdriver });
+        navigator.serviceWorker.register = () => Promise.reject(new Error('off in this test'));
+        navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('no camera'));
+    }, webdriver);
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+        const url = new URL(req.url());
+        if (url.protocol !== 'https:') return req.continue();
+        if (url.hostname === 'studio0808-qr.goatcounter.com') {
+            calls.push(url);
+            if (url.pathname === '/count') return req.respond({ status: 204 });
+            return total === null ? req.abort() : req.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ count: total }) });
+        }
+        if (url.hostname !== 'begin0808.github.io') return req.abort();
+        const file = path.join(ROOT, url.pathname.replace('/qrcode/', '') || 'index.html');
+        const type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm' }[path.extname(file)];
+        return fs.existsSync(file) ? req.respond({ status: 200, contentType: type, body: fs.readFileSync(file) }) : req.respond({ status: 404 });
+    });
+    await page.goto('https://begin0808.github.io/qrcode/?secret=abc', { waitUntil: 'networkidle0' });
+    const shown = () => page.$eval('#visit-count', (el) => (el.classList.contains('hidden') ? null : el.textContent.trim()));
+    return { page, calls, errors, shown, close: () => context.close() };
+}
+
+test('造訪人次：只在正式網站計數，不送出網址參數與輸入內容，讀不到數字時隱藏', async ({ browser, server }) => {
+    const live = await openAsLiveSite(browser, { total: '1\u202f884' });
+    try {
+        assert.equal(await live.shown(), '累計 1,884 人次使用');
+        const counts = live.calls.filter((u) => u.pathname === '/count');
+        assert.equal(counts.length, 1, '每次開啟應該只計一次');
+        assert.deepEqual([...counts[0].searchParams.keys()].sort(), ['p', 'r', 'rnd', 's', 't']);
+        assert.equal(counts[0].searchParams.get('p'), '/qrcode/');
+        await live.page.evaluate(() => { switchTab('generator'); setStyleMode('standard'); document.getElementById('field-url').value = 'https://example.com/private'; updateQR(); });
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        assert.ok(!live.calls.some((u) => /secret|private/.test(u.href)), '送出了網址參數或輸入內容');
+        assert.equal(live.calls.length, 2);
+        assert.deepEqual(live.errors, []);
+    } finally {
+        await live.close();
+    }
+    for (const total of ['0', null]) {
+        const quiet = await openAsLiveSite(browser, { total, webdriver: true });
+        try {
+            assert.equal(await quiet.shown(), null);
+            assert.equal(quiet.calls.filter((u) => u.pathname === '/count').length, 0, '自動化瀏覽器不應計入');
+            assert.deepEqual(quiet.errors, []);
+        } finally {
+            await quiet.close();
+        }
+    }
+    const local = await openApp(browser, server.url);
+    try {
+        const used = await local.page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.includes('goatcounter')));
+        assert.equal(used, false, '不是正式網站卻連到計數服務');
+    } finally {
+        await local.close();
+    }
+}, { timeout: 90000 });
