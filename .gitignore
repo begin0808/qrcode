@@ -5,6 +5,6 @@ SKILL.MD
 # Build tooling
 node_modules/
 
-# Finished tutorial videos (made by the scripts in video/)
-video/out/
+# Tutorial videos and the scripts that make them stay on the author's computer
+/video/
 __pycache__/
