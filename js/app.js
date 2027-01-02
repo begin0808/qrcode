@@ -639,7 +639,7 @@ function confirmScanCheckBeforeExport() {
 // =========================================================================
 // The flat colour that goes with each ink, in place of the engine's own yellows (icon-svg.js FILLS).
 // All are light enough to count as paper when scanned.
-const DOODLE_FILLS = { '#000000': '#ffc1d3', '#1c3aa9': '#bfe0ff', '#a81c14': '#ffd3c9', '#0d5a36': '#c6efcf', '#5a2391': '#e0d0ff' };
+const DOODLE_FILLS = { '#000000': '#ffd3df', '#1c3aa9': '#bfe0ff', '#a81c14': '#ffd3c9', '#0d5a36': '#c6efcf', '#5a2391': '#e0d0ff' };
 const DOODLE_INKS = ['#000000', '#1c3aa9', '#a81c14', '#0d5a36', '#5a2391'];
 // Looks offered on the page: the engine's two styles, and its Icons style with our Taiwan icon set.
 const DOODLE_LOOKS = { doodle: { style: 'doodle', theme: 'classic' }, icons: { style: 'icons', theme: 'classic' }, taiwan: { style: 'icons', theme: 'taiwan' } };

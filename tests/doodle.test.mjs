@@ -235,7 +235,7 @@ test('預設樣式：第一次進產生器就是塗鴉風臺灣圖示（櫻花�
         const r = await waitForDoodle(page);
         assert.equal(r.state, 'ok', r.text);
         const svg = await page.$eval('#doodle-canvas', (el) => el.innerHTML);
-        assert.ok(svg.includes('#ffc1d3') && !svg.includes('#ffd65c'), '預設填色不是櫻花粉');
+        assert.ok(svg.includes('#ffd3df') && !svg.includes('#ffd65c'), '預設填色不是櫻花粉');
 
         const long = `https://example.com/${'a'.repeat(400)}`;
         await page.evaluate((url) => { document.getElementById('field-url').value = url; updateQR(); }, long);
