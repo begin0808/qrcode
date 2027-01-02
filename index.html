@@ -7,17 +7,17 @@
          js/app.js). 'wasm-unsafe-eval' lets the zxing-cpp WebAssembly decoder compile; connect-src
          lists the short-URL and image-upload services the app calls. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tmpfiles.org; media-src 'self' data: blob:; connect-src 'self' data: blob: https://is.gd https://v.gd https://spoo.me https://tmpfiles.org https://studio0808-qr.goatcounter.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-    <title>Studio0808 QR 百寶箱 - 即時掃描、美化產生、圖片轉QR與短網址</title>
-    <meta name="description" content="Studio0808 QR 百寶箱：支援即時相機掃描、多格式 QR Code 產生、即時短網址縮短、圖片上傳轉 QR、高解析度美化匯出、相機與圖片解碼、批次產生與歷史紀錄。">
+    <title>Studio0808 QR Code - 塗鴉美化、即時掃描、圖片轉 QR 與短網址</title>
+    <meta name="description" content="Studio0808 QR Code：免費的線上 QR Code 工具，支援即時相機掃描、多格式 QR Code 產生、即時短網址縮短、圖片上傳轉 QR、高解析度美化匯出、相機與圖片解碼、批次產生與歷史紀錄。">
     
     <!-- Open Graph / Facebook & Social Media Preview -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://begin0808.github.io/qrcode/">
-    <meta property="og:title" content="Studio0808 QR 百寶箱">
+    <meta property="og:title" content="Studio0808 QR Code">
     <meta property="og:description" content="免費、無廣告、免登入！支援 8 大內容格式、漸層美化、內建短網址、圖片轉 QR、相機即時掃描與解碼、批次大量產出與 ZIP 打包。">
     <meta property="og:site_name" content="Studio0808 智造實驗室">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Studio0808 QR 百寶箱">
+    <meta name="twitter:title" content="Studio0808 QR Code">
     <meta name="twitter:description" content="免費、無廣告、免登入！支援 8 大內容格式、漸層美化、內建短網址、圖片轉 QR、相機即時掃描與解碼。">
     
     <!-- Progressive Web App (PWA) & Mobile Meta Tags -->
@@ -25,7 +25,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="QR百寶箱">
+    <meta name="apple-mobile-web-app-title" content="QR Code">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-maskable-192.png">
     
@@ -44,10 +44,10 @@
     <script defer src="vendor/barcode-detector-ponyfill.js?v=0df035ef68"></script>
 
     <!-- Custom styles (css/app.css), kept before Tailwind so the cascade order is unchanged -->
-    <link rel="stylesheet" href="css/app.css?v=6949007e3d">
+    <link rel="stylesheet" href="css/app.css?v=16a77b3acd">
 
     <!-- Tailwind CSS, pre-built by `npm run build` (placed last, like the former Play CDN injected style) -->
-    <link rel="stylesheet" href="assets/tailwind.css?v=66067b9ea4">
+    <link rel="stylesheet" href="assets/tailwind.css?v=85fec32259">
 </head>
 <body class="min-h-screen flex flex-col font-sans transition-colors duration-300 antialiased selection:bg-brand-500 selection:text-white">
 
@@ -61,7 +61,7 @@
                     <div class="min-w-0 flex items-center gap-1.5 sm:gap-2">
                         <h1 class="text-base sm:text-lg lg:text-xl font-bold font-display tracking-tight dark:text-white text-stone-900 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
                             <span>Studio0808</span>
-                            <span class="text-brand-700 dark:text-brand-400 font-extrabold">QR 百寶箱</span>
+                            <span class="text-brand-700 dark:text-brand-400 font-extrabold">QR Code</span>
                         </h1>
                         <span class="text-[10px] px-1.5 py-0.5 font-semibold bg-brand-500/20 text-brand-700 dark:text-brand-400 border border-brand-500/30 rounded-full shrink-0">PRO</span>
                     </div>
@@ -106,6 +106,8 @@
 
             <!-- Quick Theme Switch Button on Desktop (hidden on mobile, visible lg:flex) -->
             <div class="hidden lg:flex items-center gap-2 shrink-0">
+                <!-- Wide screens only; the footer has the same link for every size -->
+                <a id="header-star" href="https://github.com/begin0808/qrcode" target="_blank" rel="noopener" title="到 GitHub 幫我們按一顆星星" class="star-link hidden xl:inline-flex"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.7.8-5 4.6 1.4 6.7-6-3.4-6 3.4 1.4-6.7-5-4.6 6.7-.8z" fill="#ffc24d" stroke="#2a1f17" stroke-width="1.8" stroke-linejoin="round"/></svg><span>GitHub 按星星</span></a>
                 <button data-click="toggleTheme" class="theme-toggle-btn p-2 rounded-xl dark:bg-stone-900 bg-white border dark:border-stone-800 border-stone-200 dark:text-stone-400 text-stone-600 hover:text-stone-900 dark:hover:text-white shadow-sm transition-colors" title="切換深淺色主題">
                     <svg class="theme-icon-moon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
                     <svg class="theme-icon-sun w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
@@ -1159,7 +1161,7 @@
                     </div>
                     <h2 class="text-2xl sm:text-3xl font-bold font-display dark:text-white text-stone-900">使用說明手冊與常見問答 (FAQ)</h2>
                     <p class="dark:text-stone-400 text-stone-600 text-xs sm:text-sm max-w-2xl mx-auto">
-                        完整解析百寶箱各功能操作技巧、相機掃描即用指南、手機 PWA 安裝教學、實體印刷排版注意事項與常見問題解答。
+                        完整解析本站各功能操作技巧、相機掃描即用指南、手機 PWA 安裝教學、實體印刷排版注意事項與常見問題解答。
                     </p>
                 </div>
 
@@ -1180,7 +1182,7 @@
                                     1. 相機即時掃描與解碼（預設即開即掃）
                                 </div>
                                 <p class="text-xs dark:text-stone-400 text-stone-600 leading-relaxed">
-                                    開啟百寶箱預設直接啟動手機/筆電鏡頭開始掃描！支援一鍵翻轉前後鏡頭、暗處手電筒補光、掃描提示音效與防重複掃描機制。電腦上亦可直接按 <kbd class="px-1.5 py-0.5 rounded bg-stone-200 dark:bg-stone-700 text-brand-700 font-mono text-[10px] dark:text-brand-300">Ctrl + V</kbd> 貼上截圖秒速辨識！
+                                    開啟網站預設直接啟動手機/筆電鏡頭開始掃描！支援一鍵翻轉前後鏡頭、暗處手電筒補光、掃描提示音效與防重複掃描機制。電腦上亦可直接按 <kbd class="px-1.5 py-0.5 rounded bg-stone-200 dark:bg-stone-700 text-brand-700 font-mono text-[10px] dark:text-brand-300">Ctrl + V</kbd> 貼上截圖秒速辨識！
                                 </p>
                                 <ul class="text-[11px] dark:text-stone-400 text-stone-500 space-y-1 list-disc list-inside">
                                     <li>智慧結果：自動辨識網址、Wi-Fi、電話、簡訊、Email、地圖座標與聯絡人名片（vCard / MECARD），一鍵前往、撥打、傳簡訊、寫信、開地圖或加入聯絡人；Wi-Fi 可一鍵複製密碼。</li>
@@ -1335,7 +1337,7 @@
                                 <span class="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <div class="pt-3 text-xs dark:text-stone-300 text-stone-600 leading-relaxed border-t dark:border-stone-800 border-stone-200 mt-3 space-y-1.5">
-                                <p>本百寶箱產生的名片符合國際標準 <strong>vCard 3.0 格式</strong>：</p>
+                                <p>本站產生的名片符合國際標準 <strong>vCard 3.0 格式</strong>：</p>
                                 <ul class="list-disc list-inside space-y-1 pl-1">
                                     <li><strong>iPhone (iOS)</strong>：直接打開「內建相機」對準 QR 碼，畫面會出現聯絡人黃色標籤，點擊後會自動開啟聯絡資訊，按右上角「儲存」即可完整匯入姓名、職稱、電話、Email 與官網！</li>
                                     <li><strong>Android 手機</strong>：使用 Google 鏡頭或內建相機掃描，點擊「新增至聯絡人」即可一鍵存入 Google 帳號通訊錄。</li>
@@ -1374,7 +1376,7 @@
                                 <ul class="list-disc list-inside space-y-1 pl-1">
                                     <li><strong>檔案大小限制</strong>：單張圖片上限為 <strong>10MB</strong>，支援 PNG、JPG、GIF、WebP 格式。</li>
                                     <li><strong>保存期限</strong>：上傳後 <strong>48 小時</strong>自動刪除（免登入臨時空間的上限），適合短期活動與當天分享；<strong>請勿用於會印刷或長期張貼的菜單、海報</strong>。</li>
-                                    <li><strong>如何永久保存？</strong>：如果您想長期保存且掌控隱私，建議將照片上傳至個人的 <strong>Google 雲端硬碟</strong> ➔ 開啟共享連結 ➔ 到百寶箱的【網址】產生 QR Code。</li>
+                                    <li><strong>如何永久保存？</strong>：如果您想長期保存且掌控隱私，建議將照片上傳至個人的 <strong>Google 雲端硬碟</strong> ➔ 開啟共享連結 ➔ 到本站的【網址】產生 QR Code。</li>
                                 </ul>
                             </div>
                         </details>
@@ -1384,7 +1386,7 @@
                             <summary class="font-bold dark:text-white text-stone-900 flex items-center justify-between list-none">
                                 <span class="flex items-center gap-2">
                                     <span class="w-5 h-5 rounded-full bg-brand-500/20 text-brand-700 dark:text-brand-400 inline-flex items-center justify-center text-xs font-bold">Q5</span>
-                                    這個百寶箱在沒有網路（離線環境）下可以使用嗎？
+                                    這個網站在沒有網路（離線環境）下可以使用嗎？
                                 </span>
                                 <span class="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
                             </summary>
@@ -1429,7 +1431,8 @@
                             </summary>
                             <div class="pt-3 text-xs dark:text-stone-300 text-stone-600 leading-relaxed border-t dark:border-stone-800 border-stone-200 mt-3 space-y-1.5">
                                 <p><strong>完全免費、永久有效、無掃描次數限制！</strong></p>
-                                <p>本百寶箱採用 MIT 開源授權，產出的靜態 QR Code 不經過任何中間轉址伺服器（直接編碼您的目標文字或網址），因此不會失效、沒有掃描次數上限，您可以完全自由地用於商業宣傳、名片、海報印刷或包裝上！</p>
+                                <p>本站採用 MIT 開源授權，產出的靜態 QR Code 不經過任何中間轉址伺服器（直接編碼您的目標文字或網址），因此不會失效、沒有掃描次數上限，您可以完全自由地用於商業宣傳、名片、海報印刷或包裝上！</p>
+                                <p>程式碼全部公開在 <a href="https://github.com/begin0808/qrcode" target="_blank" rel="noopener" class="font-bold underline underline-offset-2">GitHub</a>。覺得好用的話，歡迎登入 GitHub 幫我們按一顆星星，讓更多人找到這個工具。</p>
                             </div>
                         </details>
 
@@ -1445,7 +1448,7 @@
                             <div class="pt-3 text-xs dark:text-stone-300 text-stone-600 leading-relaxed border-t dark:border-stone-800 border-stone-200 mt-3 space-y-1.5">
                                 <p><strong>100% 完全免費、永久有效，無需註冊！</strong></p>
                                 <ul class="list-disc list-inside space-y-1 pl-1">
-                                    <li><strong>老牌服務</strong>：本百寶箱首選串接營運多年的免費縮網址服務 <strong>is.gd</strong> 公開 API。</li>
+                                    <li><strong>老牌服務</strong>：本站首選串接營運多年的免費縮網址服務 <strong>is.gd</strong> 公開 API。</li>
                                     <li><strong>免註冊/免綁卡/無隱藏費用</strong>：使用時無需登入帳號或付費金鑰，產出的短網址<strong>永久有效且不限掃描次數</strong>。</li>
                                     <li><strong>多重自動備援機制</strong>：系統依序嘗試 <strong>is.gd</strong>、<strong>v.gd</strong> 與 <strong>spoo.me</strong> 三條免費線路，若遇到單一伺服器忙碌會自動無縫切換，確保隨時都能順利產生短網址！</li>
                                 </ul>
@@ -1457,12 +1460,12 @@
                             <summary class="font-bold dark:text-white text-stone-900 flex items-center justify-between list-none">
                                 <span class="flex items-center gap-2">
                                     <span class="w-5 h-5 rounded-full bg-brand-500/20 text-brand-700 dark:text-brand-400 inline-flex items-center justify-center text-xs font-bold">Q8</span>
-                                    如何將百寶箱安裝到手機主畫面（PWA），像獨立 App 一樣全螢幕一開即掃？
+                                    如何將本站安裝到手機主畫面（PWA），像獨立 App 一樣全螢幕一開即掃？
                                 </span>
                                 <span class="text-stone-400 group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <div class="pt-3 text-xs dark:text-stone-300 text-stone-600 leading-relaxed border-t dark:border-stone-800 border-stone-200 mt-3 space-y-2">
-                                <p><strong>本百寶箱完整支援 PWA（Progressive Web App）標準，免透過應用商店即可直接安裝到手機：</strong></p>
+                                <p><strong>本站完整支援 PWA（Progressive Web App）標準，免透過應用商店即可直接安裝到手機：</strong></p>
                                 <ul class="list-disc list-inside space-y-1.5 pl-1">
                                     <li><strong>iPhone / iPad (iOS Safari)</strong>：使用 Safari 開啟本站 ➔ 點擊底部工具列中間的「<strong>分享 (向上箭頭)</strong>」按鈕 ➔ 往下滑找到並點擊「<strong>加入主畫面</strong>」➔ 點擊右上角「<strong>新增</strong>」。</li>
                                     <li><strong>Android 手機 (Chrome / Edge)</strong>：使用 Chrome 開啟本站 ➔ 點擊右上角「<strong>⋮ (三點選單)</strong>」➔ 點選「<strong>安裝應用程式</strong>」或「<strong>新增至主畫面</strong>」➔ 確認安裝。</li>
@@ -1508,7 +1511,7 @@
                                 <ul class="list-disc list-inside space-y-1.5 pl-1">
                                     <li><strong>切換鏡頭 (換鏡頭)</strong>：鏡頭右上角設有快捷切換按鈕，點擊可單指快速在後置主鏡頭與前置自拍鏡頭之間切換。</li>
                                     <li><strong>手電筒補光 (補光燈)</strong>：當手機後置相機支援補光燈時，右上角會自動顯示手電筒按鈕，在夜間或燈光昏暗的餐廳掃描菜單時非常實用！</li>
-                                    <li><strong>掃描提示音 (音效開關)</strong>：解碼成功時會發出模擬條碼機的清脆嗶聲與震動。點擊右上角鈴鐺圖示即可隨時開啟或靜音，百寶箱會自動為您記住設定。</li>
+                                    <li><strong>掃描提示音 (音效開關)</strong>：解碼成功時會發出模擬條碼機的清脆嗶聲與震動。點擊右上角鈴鐺圖示即可隨時開啟或靜音，網站會自動為您記住設定。</li>
                                     <li><strong>掃到網址直接前往</strong>：勾選鏡頭下方的「掃到網址直接開啟」，掃描到有效連結時系統會自動秒速前往該網址。</li>
                                 </ul>
                             </div>
@@ -1577,7 +1580,7 @@
 
                 <!-- Version label: written by `npm run build` from package.json -->
                 <p class="text-center text-[11px] dark:text-stone-400 text-stone-600">
-                    目前版本 <span data-app-version class="font-mono">v20270102-8</span>
+                    目前版本 <span data-app-version class="font-mono">v20270102-9</span>
                     ・<a href="https://github.com/begin0808/qrcode/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand-500">更新紀錄</a>
                 </p>
 
@@ -1591,14 +1594,15 @@
         <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs sm:text-sm">
             <!-- Copyright Line -->
             <div class="copyright-line dark:text-stone-300 text-stone-700 tracking-wide">
-                © 2026 <a href="https://begin0808.github.io/studio0808/" target="_blank" rel="noopener" class="studio-link font-bold underline underline-offset-4 dark:text-white text-stone-900 hover:text-brand-500 dark:hover:text-brand-400 transition-colors">Studio0808 智造實驗室</a>. All rights reserved.
+                © 2027 <a href="https://begin0808.github.io/studio0808/" target="_blank" rel="noopener" class="studio-link font-bold underline underline-offset-4 dark:text-white text-stone-900 hover:text-brand-500 dark:hover:text-brand-400 transition-colors">Studio0808 智造實驗室</a>. All rights reserved.
             </div>
             <!-- Visit counter: filled in by showVisitCount() in js/app.js, hidden until there is a number -->
             <p id="visit-count" class="hidden dark:text-stone-300 text-stone-700">累計 <span id="visit-count-number" class="font-bold dark:text-white text-stone-900"></span> 人次使用</p>
             <!-- Separator for Desktop -->
             <span class="hidden sm:inline text-stone-300 dark:text-stone-700">|</span>
-            <!-- Actions (Mail & Facebook) -->
-            <div class="footer-actions inline-flex items-center gap-3">
+            <!-- Actions (GitHub star, Mail & Facebook) -->
+            <div class="footer-actions inline-flex flex-wrap items-center justify-center gap-3">
+                <a id="footer-star" href="https://github.com/begin0808/qrcode" target="_blank" rel="noopener" title="到 GitHub 幫我們按一顆星星" class="star-link inline-flex"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.7.8-5 4.6 1.4 6.7-6-3.4-6 3.4 1.4-6.7-5-4.6 6.7-.8z" fill="#ffc24d" stroke="#2a1f17" stroke-width="1.8" stroke-linejoin="round"/></svg><span>GitHub 按星星</span></a>
                 <a class="footer-mail inline-flex items-center gap-1.5 font-bold underline underline-offset-4 dark:text-white text-stone-900 hover:text-brand-500 dark:hover:text-brand-400 transition-colors" href="https://mail.google.com/mail/?view=cm&fs=1&to=begin0808%40gmail.com&su=Studio0808%20QR%20%E7%99%BE%E5%AF%B6%E7%AE%B1%20%E2%80%94%20%E6%84%8F%E8%A6%8B%E5%9B%9E%E5%A0%B1" target="_blank" rel="noopener">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
                     <span>寫信給我</span>
@@ -1722,6 +1726,6 @@
     <!-- ========================================================================= -->
     <!-- JAVASCRIPT APPLICATION CORE (js/app.js; deferred, so it runs after the libraries in <head>) -->
     <!-- ========================================================================= -->
-    <script defer src="js/app.js?v=9a36064a79"></script>
+    <script defer src="js/app.js?v=88924e720c"></script>
 </body>
 </html>

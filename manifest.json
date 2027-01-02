@@ -1,6 +1,6 @@
 {
-  "name": "Studio0808 QR 百寶箱",
-  "short_name": "QR百寶箱",
+  "name": "Studio0808 QR Code",
+  "short_name": "QR Code",
   "description": "即時相機掃描、QR Code 產生美化、圖片解碼與短網址工具",
   "start_url": "./index.html",
   "scope": "./",

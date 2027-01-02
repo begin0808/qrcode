@@ -1,11 +1,16 @@
-# Studio0808 QR 百寶箱 (All-in-One QR Code Toolkit)
+# Studio0808 QR Code
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270102--8-emerald?style=for-the-badge" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v20270102--9-emerald?style=for-the-badge" alt="Version"></a>
   <a href="https://github.com/begin0808/qrcode/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/begin0808/qrcode/test.yml?branch=main&label=Tests&style=for-the-badge" alt="Tests"></a>
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20%7C%20Tablet-indigo?style=for-the-badge" alt="Platform">
   <img src="https://img.shields.io/badge/Offline-PWA%20Ready-green?style=for-the-badge" alt="Offline Ready">
+</p>
+
+<p align="center">
+  ⭐ <b>覺得好用嗎？歡迎在右上角按一顆 Star，讓更多人找到這個免費工具！</b><br>
+  <i>If this toolbox helps you, please give it a star.</i>
 </p>
 
 <p align="center">
@@ -39,7 +44,7 @@
 
 ### ✨ 核心特色
 
-**Studio0808 QR 百寶箱** 專為個人創作者、商家、行銷人員與開發者打造，提供免安裝、即開即用的全方位 QR Code 應用環境：
+**Studio0808 QR Code** 專為個人創作者、商家、行銷人員與開發者打造，提供免安裝、即開即用的全方位 QR Code 應用環境：
 
 1. **🎨 頂級視覺美化與客製化**：
    - 支援 6 種點陣顆粒造型（經典方形、圓點、圓角、優雅古典、平滑圓弧、水滴超圓角）。
@@ -205,4 +210,4 @@
 * **Contact & Feedback**: [✉ 寫信給我 (Email)](https://mail.google.com/mail/?view=cm&fs=1&to=begin0808@gmail.com&su=Studio0808%20QR%20Code%E8%90%AC%E7%94%A8%E5%B7%A5%E5%85%B7%E7%AE%B1%20%E2%80%94%20%E6%84%8F%E8%A6%8B%E5%9B%9E%E5%A0%B1)
 * **License**: Released under the [MIT License](LICENSE).
 
-© 2026 Studio0808 智造實驗室. All rights reserved.
+© 2027 Studio0808 智造實驗室. All rights reserved.

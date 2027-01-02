@@ -187,7 +187,7 @@ function countVisit() {
     if (navigator.webdriver || window.top !== window.self) return; // automated checks, embedded copies
     let referrer = '';
     try { referrer = new URL(document.referrer).origin; } catch (e) { /* opened directly */ }
-    const query = new URLSearchParams({ p: LIVE_SITE.path, t: 'QR 百寶箱', r: referrer, s: String(screen.width), rnd: Math.random().toString(36).slice(2, 7) });
+    const query = new URLSearchParams({ p: LIVE_SITE.path, t: 'Studio0808 QR Code', r: referrer, s: String(screen.width), rnd: Math.random().toString(36).slice(2, 7) });
     if (navigator.sendBeacon) navigator.sendBeacon(`${VISIT_COUNTER}/count?${query}`);
 }
 

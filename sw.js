@@ -1,5 +1,5 @@
 /*
- * Studio0808 QR 百寶箱 – service worker
+ * Studio0808 QR Code – service worker
  *
  * - App shell, libraries and the WASM decoder are precached, so the scanner
  *   opens with no signal once the site has been visited.
@@ -12,7 +12,7 @@
  *
  * CACHE_VERSION and PRECACHE_URLS are rewritten by `npm run build`.
  */
-const CACHE_VERSION = '867240ff2b6a';
+const CACHE_VERSION = '5c9a398ddbbb';
 // @precache-start
 const PRECACHE_URLS = [
     './',
@@ -23,15 +23,15 @@ const PRECACHE_URLS = [
     './icon-512.png',
     './icon-maskable-192.png',
     './icon-maskable-512.png',
-    './assets/tailwind.css?v=66067b9ea4',
+    './assets/tailwind.css?v=85fec32259',
     './vendor/qr-code-styling.js?v=429de523c7',
     './vendor/zxing-library.min.js?v=3ede94153f',
     './vendor/barcode-detector-ponyfill.js?v=0df035ef68',
     './vendor/zxing_reader.wasm?v=8451d7fe72',
     './vendor/jszip.min.js?v=acc7e41455',
     './vendor/doodle-qr.js?v=b321bce54e',
-    './css/app.css?v=6949007e3d',
-    './js/app.js?v=9a36064a79'
+    './css/app.css?v=16a77b3acd',
+    './js/app.js?v=88924e720c'
 ];
 // @precache-end
 
